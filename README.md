@@ -19,6 +19,7 @@
 - **내 모델 바로가기** (`/models`) — 직접 만든 경제모델·앱 링크 레지스트리(`lib/models.ts`, 현재 웹앱 5 · 저장소 2)
 - **미 유동성 프리셋** (`/liquidity`) — 지준·ON RRP·TGA 수준(기본 3년), 지준 주간 증감(기본 1년), SOFR−IORB 스프레드(기본 1년). 계열·문안은 노션 유동성 워치와 같은 `scripts/liquidity/config.json`에서 파생 ([docs/liquidity-watch.md](docs/liquidity-watch.md) '웹앱 연결')
 - **경제전망 워크벤치** (`/outlook`) — 섹터별 독립 갱신. 보고서 출력은 GitHub 보고서 규격을 단일 기준으로 사용 ([출력 계약](docs/outlook-report-contract.md))
+- **AI 보고서 작성 규칙** — 보고서 출력 양식은 Report Studio의 세로형 편집기(A4 세로, `issue`/`outlook`/`weekly`, `econ-cockpit-report-draft` payload) 또는 가로형 편집기(`report-studio/public/bond-landscape-editor.html`)만 사용한다. 옛 독립 HTML 양식(Notion 이슈리포트·Weekly Strategy·분기세미나 양식, `seminar-editor-template`, `bond-landscape-design.html`), Word/docx ISSUE REPORT, PCE EVENT 덱, `cpi-estimation-engine` `us/reports/studio` HTML, 자체 레이아웃은 금지한다.
 
 등록 지표는 `lib/indicators.ts`에 46개(한국 23 · 미국 23 — 이 중 미 유동성 12계열은 config 파생),
 전부 포털 실응답으로 코드 검증됨(2026-08-02 기준). 목록은 [docs/PRD.md 6절](docs/PRD.md) 참조.
