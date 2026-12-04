@@ -192,6 +192,7 @@ body.editing .plot:hover::after{content:"클릭하여 그래프 이미지 삽입
 <div class="grp"><span class="grp-label">페이지</span><button type="button" data-act="page-dup">복제</button><select id="addType" aria-label="추가할 페이지 유형"><option value="summary">핵심 요약</option><option value="analysis">기본 분석</option><option value="compare">비교·판단표</option><option value="review">리뷰·전망</option><option value="cover">표지</option><option value="toc">목차</option><option value="section">소제목 페이지</option><option value="charts">차트 전용</option></select><button type="button" data-act="page-add">추가</button><button type="button" data-act="page-del">삭제</button><button type="button" data-act="page-up">위로</button><button type="button" data-act="page-down">아래로</button></div>
 <div class="grp"><span class="grp-label">시사점</span><button type="button" data-act="take" aria-pressed="false">표시</button></div>
 <div class="grp"><span class="grp-label">차트</span><button type="button" data-act="charts" data-n="1" aria-pressed="false">1개</button><button type="button" data-act="charts" data-n="2" aria-pressed="false">2개</button><button type="button" data-act="charts" data-n="3" aria-pressed="false">3개</button><button type="button" data-act="charts" data-n="4">4개</button><button type="button" data-act="charts" data-n="6">6개</button><button type="button" data-act="charts" data-n="8">8개</button><button type="button" data-act="chart-upload">이미지 넣기/교체</button><input class="image-select" id="chartImageFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
+<div class="grp" role="group" aria-label="글자 서식"><button type="button" data-act="font-smaller">A−</button><button type="button" data-act="font-larger">A+</button><button type="button" data-act="underline">밑줄</button></div>
 <div class="grp"><span class="grp-label">본문</span><button type="button" data-act="add-p">문단 추가</button><button type="button" data-act="add-li">글머리 추가</button><button type="button" data-act="add-table">표 추가</button><button type="button" data-act="del-block">선택 블록 삭제</button></div>
 <div class="grp"><span class="grp-label">표</span><button type="button" data-act="row-add">행 추가</button><button type="button" data-act="col-add">열 추가</button><button type="button" data-act="row-del">선택 행 삭제</button><button type="button" data-act="col-del">선택 열 삭제</button></div>
 </div>
@@ -329,7 +330,7 @@ function sanitizeHTML(html){
         var n=a.name.toLowerCase(),v=a.value;
         if(n.indexOf('on')===0){issues.push({danger:true,msg:'이벤트 속성 '+n});ch.removeAttribute(a.name);return;}
         if(URL_ATTRS.has(n)){if(n==='src'&&tag==='IMG'&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v)&&v.length<4500000)return;if(isUnsafeUrl(v))issues.push({danger:true,msg:'안전하지 않은 주소 '+n});ch.removeAttribute(a.name);return;}
-        if(n==='style'){if(/url\s*\(|expression\s*\(|javascript:|@import/i.test(v))issues.push({danger:true,msg:'안전하지 않은 스타일'});ch.removeAttribute(a.name);return;}
+        if(n==='style'){if(/url\s*\(|expression\s*\(|javascript:|@import/i.test(v))issues.push({danger:true,msg:'안전하지 않은 스타일'});var size=ch.style.fontSize,underline=ch.style.textDecoration.indexOf('underline')>=0;ch.removeAttribute(a.name);if(/^(?:[6-9]|[1-6][0-9]|7[0-2])(?:\.\d+)?pt$/.test(size))ch.style.fontSize=size;if(underline)ch.style.textDecoration='underline';return;}
         if(n==='class'){var toks=v.split(/\s+/).filter(function(x){return x&&CLASS_RE.test(x)&&!UI_CLASSES.has(x);});if(toks.length)ch.setAttribute('class',toks.join(' '));else ch.removeAttribute('class');return;}
         if(!checkAttr(ch,n,v))ch.removeAttribute(a.name);
       });
@@ -638,6 +639,23 @@ $('#chartForm').addEventListener('submit',function(e){
 });
 dlg.addEventListener('close',function(){editingChart=null;});
 
+function formatText(action){
+  if(mode!=='edit')return;
+  var el=lastFocus&&lastFocus.closest('[contenteditable="true"]'),sel=window.getSelection();
+  if(!el||!docEl.contains(el)){setStatus('서식을 바꿀 글자를 먼저 선택하세요');return;}
+  el.focus();
+  if(!sel.rangeCount||!el.contains(sel.anchorNode)||!el.contains(sel.focusNode)||sel.isCollapsed){var range=document.createRange();range.selectNodeContents(el);sel.removeAllRanges();sel.addRange(range);}
+  var selected=sel.getRangeAt(0).cloneRange(),prefix=selected.cloneRange();prefix.selectNodeContents(el);prefix.setEnd(selected.startContainer,selected.startOffset);var start=prefix.toString().length,end=start+selected.toString().length;
+  historyRemember();historyBreak();historyBatch++;
+  try{
+    if(action==='underline')document.execCommand('underline');
+    else{var n=sel.anchorNode,t=n.nodeType===1?n:n.parentElement,pt=Math.max(6,Math.min(72,Math.round(parseFloat(getComputedStyle(t).fontSize)*.75)+action));
+      document.execCommand('fontSize',false,'7');
+      $$('font[size="7"]',el).forEach(function(font){var span=document.createElement('span');span.style.fontSize=pt+'pt';while(font.firstChild)span.appendChild(font.firstChild);font.replaceWith(span);});
+    }
+    var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),r=document.createRange(),offset=0,node,began=false;while(node=walker.nextNode()){var length=node.textContent.length;if(!began&&start<=offset+length){r.setStart(node,start-offset);began=true;}if(began&&end<=offset+length){r.setEnd(node,end-offset);break;}offset+=length;}if(began){sel.removeAllRanges();sel.addRange(r);}
+  }finally{historyBatch--;historyBreak();saveLocal();scheduleOverflow();}
+}
 /* ---------- events ---------- */
 docEl.addEventListener('beforeinput',function(e){if(e.inputType==='historyUndo'||e.inputType==='historyRedo'){e.preventDefault();if(!historyComposing)historyStep(e.inputType==='historyRedo');return;}historyRemember();historyKind='input';historyTarget=e.target;historyInputType=e.inputType||'insertText';});
 docEl.addEventListener('compositionstart',function(){historyRemember();historyBreak();historyComposing=true;});
@@ -681,6 +699,9 @@ toolbar.addEventListener('click',function(e){
   if(b.parentElement===nav){lastFocus=null;selectPage(Number(b.dataset.page),true);saveLocal();return;}
   historyBreak();
   switch(b.dataset.act){
+    case 'font-smaller':formatText(-1);break;
+    case 'font-larger':formatText(1);break;
+    case 'underline':formatText('underline');break;
     case 'undo':undo();break;
     case 'redo':redo();break;
     case 'mode-edit':setMode('edit');break;

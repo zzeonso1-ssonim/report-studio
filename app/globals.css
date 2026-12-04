@@ -1789,3 +1789,15 @@ body.report-authoring-printing { display: block !important; background: #fff !im
 .report-authoring-block-text:has(+ .report-authoring-block-text .report-authoring-block-body > h2:empty) { padding-bottom:0; }
 .report-authoring-block-text + .report-authoring-block-text:has(.report-authoring-block-body > h2:empty) { padding-top:.65em; }
 .report-authoring-block-text .report-authoring-block-body > h2:empty { display:none; }
+
+/* Report typography and optional printed page numbers. */
+@page report-numbered { @bottom-center { content: counter(page); font-family: "Malgun Gothic", sans-serif; font-size: 9pt; color: #667687; } }
+@page report-unnumbered { @bottom-center { content: ""; } }
+.studio-rich-input { white-space: pre-wrap; min-height: 1.6em; outline: none; overflow-wrap: anywhere; }
+.studio-rich-input.report-authoring-textarea { min-height: 7em; }
+.studio-rich-input:focus { outline: 1px solid #155681; background: #f5f8fa; }
+.studio-format-tools { display: flex; gap: 4px; padding: 3px 0; }
+.studio-format-tools button { border: 1px solid #ced8df; border-radius: 4px; padding: 3px 9px; background: #fff; font-size: 12px; cursor: pointer; }
+.studio-rich-field { min-width: 0; }
+.studio-rich-bar { border-left: 4px solid #155681; padding-left: 12px; }
+@media print { .studio-format-tools { display: none !important; } }

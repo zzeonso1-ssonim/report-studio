@@ -109,3 +109,13 @@ context.exports.embedExportLogo('<style>@page{@bottom-right{content:url("/daishi
   await assert.rejects(context.exports.embedExportLogo(absolute),/unavailable/);
   console.log('PASS exported footer image, absolute inline URL and invalid image response');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+// Typography survives export/import; imported markup cannot execute code.
+{const extra={exports:{},require,document:dom.window.document};vm.createContext(extra);vm.runInContext(ts.transpile(source+'\nexport {safeRichHtml,richHtml,richText};',{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),extra);
+const {safeRichHtml,richText}=extra.exports;
+const formatted=safeRichHtml('<span style="font-size:15pt;text-decoration:underline" onclick="bad()">첫 줄\n둘째 줄</span><script>bad()</script>');
+assert.equal(richText(formatted),'첫 줄\n둘째 줄');assert.equal((formatted.match(/font-size:15pt/g)||[]).length,2);assert.doesNotMatch(formatted,/onclick|script|bad/);
+assert.doesNotMatch(safeRichHtml('<span style="font-size:999pt;background:url(javascript:bad)">내용</span>'),/style/);
+const typography=structuredClone(cleanTemplates);typography.basic.showPageNumbers=false;typography.basic.blocks=[{id:'rich',type:'text',style:'bullet',title:'서식',body:'첫 줄\n둘째 줄',bodyHtml:formatted}];
+const restored=normalizeDrafts(JSON.parse(JSON.stringify(typography)),createTemplates());assert.equal(restored.basic.showPageNumbers,false);assert.equal(restored.basic.blocks[0].bodyHtml,formatted);
+const css=fs.readFileSync('app/globals.css','utf8');assert.match(css,/@page report-numbered[\s\S]*?counter\(page\)/);assert.match(css,/@page report-unnumbered/);
+console.log('PASS rich-text sanitization, multiline marks, persisted typography and page-number option');}

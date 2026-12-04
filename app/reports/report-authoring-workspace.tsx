@@ -16,6 +16,8 @@ type TextBlock = {
   title: string;
   body: string;
   style: TextStyle;
+  titleHtml?: string;
+  bodyHtml?: string;
 };
 type Annotation = {
   id: string;
@@ -63,6 +65,7 @@ type ChartBlock = {
 };
 type ReportBlock = TextBlock | ImageBlock | TableBlock | ChartBlock;
 type ReportDraft = {
+  showPageNumbers?: boolean;
   kicker: string;
   title: string;
   subtitle: string;
@@ -402,6 +405,8 @@ function reconcileRenderedDraft(
       return {
         ...block,
         title,
+        titleHtml: n.querySelector(".report-authoring-block-body > h2") ? safeRichHtml(n.querySelector(".report-authoring-block-body > h2")!.innerHTML) : block.titleHtml,
+        bodyHtml: list ? [...list.querySelectorAll("li")].map(li => safeRichHtml(li.innerHTML)).join("\n") : n.querySelector(".report-authoring-body-copy") ? safeRichHtml(n.querySelector(".report-authoring-body-copy")!.innerHTML) : block.bodyHtml,
         body: list
           ? [...list.querySelectorAll("li")]
               .map((li) => li.textContent ?? "")
@@ -1160,147 +1165,104 @@ function InsightEditor({
   );
 }
 
-function TextBlockEditor({
-  block,
-  preview,
-  onChange,
-}: {
-  block: TextBlock;
-  preview: boolean;
-  onChange: (patch: Partial<TextBlock>) => void;
-}) {
-  const bulletEditorRef = useRef<HTMLUListElement>(null);
-  const bulletLines = block.body.split(/\r?\n/);
-
-  function focusBullet(index: number, position?: number) {
-    window.requestAnimationFrame(() => {
-      const input = bulletEditorRef.current?.querySelectorAll("input")[index];
-      input?.focus();
-      if (input && position !== undefined)
-        input.setSelectionRange(position, position);
-    });
+// Only text, line breaks and explicit typographic marks can enter saved rich text.
+function safeRichHtml(html: string): string {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  function read(node: Node): string {
+    if (node.nodeType === 3) return escape(node.textContent ?? "");
+    if (node.nodeType !== 1) return "";
+    const el = node as HTMLElement;
+    if (/^(SCRIPT|STYLE|IFRAME|OBJECT|SVG|MATH)$/.test(el.tagName)) return "";
+    if (el.tagName === "BR") return "\n";
+    let value = Array.from(el.childNodes, read).join("");
+    const size = el.style.fontSize;
+    const marks: string[] = [];
+    if (/^(?:[6-9]|[1-6][0-9]|7[0-2])(?:\.\d+)?pt$/.test(size)) marks.push(`font-size:${size}`);
+    if (el.tagName === "U" || el.style.textDecoration.includes("underline")) marks.push("text-decoration:underline");
+    if (/^(B|STRONG)$/.test(el.tagName)) value = `<strong>${value}</strong>`;
+    if (/^(I|EM)$/.test(el.tagName)) value = `<em>${value}</em>`;
+    if (marks.length) value = value.split("\n").map(line => `<span style="${marks.join(";")}">${line}</span>`).join("\n");
+    if (/^(DIV|P|LI)$/.test(el.tagName)) { if (value === "\n") value = ""; return (el.previousSibling ? "\n" : "") + value; }
+    return value;
   }
-
-  return (
-    <div className="report-authoring-block-body">
-      {preview ? (
-        <>
-          <h2>{block.title}</h2>
-          {block.style === "bullet" ? (
-            <ul className="report-authoring-body-copy report-authoring-bullets">
-              {block.body
-                .split(/\r?\n/)
-                .filter(Boolean)
-                .map((line, index) => (
-                  <li key={index}>{line}</li>
-                ))}
-            </ul>
-          ) : (
-            <p
-              className={`report-authoring-body-copy${block.style === "bar" ? " report-authoring-left-bar" : ""}`}
-            >
-              {block.body}
-            </p>
-          )}
-        </>
-      ) : (
-        <>
-          <input
-            className="report-authoring-title-input"
-            value={block.title}
-            onChange={(event) => onChange({ title: event.target.value })}
-            aria-label="텍스트 박스 제목"
-          />
-          <div
-            className="report-authoring-text-style"
-            data-report-control
-            aria-label="문장 스타일"
-          >
-            {(["plain", "bullet", "bar"] as TextStyle[]).map((style) => (
-              <button
-                type="button"
-                key={style}
-                aria-pressed={block.style === style}
-                onClick={() => onChange({ style })}
-              >
-                {style === "plain"
-                  ? "본문"
-                  : style === "bullet"
-                    ? "• 불릿"
-                    : "▌ 좌측 바"}
-              </button>
-            ))}
-          </div>
-          {block.style === "bullet" ? (
-            <ul
-              ref={bulletEditorRef}
-              className="report-authoring-bullet-editor"
-              aria-label="불릿 본문 편집"
-            >
-              {bulletLines.map((line, index) => (
-                <li key={index}>
-                  <input
-                    value={line}
-                    onChange={(event) =>
-                      onChange({
-                        body: bulletLines
-                          .map((item, itemIndex) =>
-                            itemIndex === index ? event.target.value : item,
-                          )
-                          .join("\n"),
-                      })
-                    }
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        const cursor =
-                          event.currentTarget.selectionStart ?? line.length;
-                        const nextLines = [...bulletLines];
-                        nextLines.splice(
-                          index,
-                          1,
-                          line.slice(0, cursor),
-                          line.slice(cursor),
-                        );
-                        onChange({ body: nextLines.join("\n") });
-                        focusBullet(index + 1, 0);
-                      } else if (
-                        event.key === "Backspace" &&
-                        line === "" &&
-                        bulletLines.length > 1
-                      ) {
-                        event.preventDefault();
-                        const nextLines = bulletLines.filter(
-                          (_, itemIndex) => itemIndex !== index,
-                        );
-                        const previousLength =
-                          nextLines[Math.max(0, index - 1)]?.length ?? 0;
-                        onChange({ body: nextLines.join("\n") });
-                        focusBullet(Math.max(0, index - 1), previousLength);
-                      }
-                    }}
-                    aria-label={`${index + 1}번 불릿`}
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div
-              className={`report-authoring-text-editor report-authoring-text-editor-${block.style}`}
-            >
-              <textarea
-                className="report-authoring-textarea"
-                value={block.body}
-                onChange={(event) => onChange({ body: event.target.value })}
-                aria-label="텍스트 박스 본문"
-                rows={5}
-              />
-            </div>
-          )}
-        </>
-      )}
+  return Array.from(template.content.childNodes, read).join("");
+}
+function richHtml(text: string, html?: string) {
+  return html === undefined ? text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : safeRichHtml(html);
+}
+function richText(html: string) {
+  const el = document.createElement("div"); el.innerHTML = html; return el.textContent ?? "";
+}
+function RichText({value, html, label, className, onChange}: {
+  value: string; html?: string; label: string; className?: string;
+  onChange: (value: string, html: string) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const composing = useRef(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && safeRichHtml(el.innerHTML) !== richHtml(value, html)) el.innerHTML = richHtml(value, html);
+  }, [value, html]);
+  function commit() {
+    if (!ref.current || composing.current) return;
+    const clean = safeRichHtml(ref.current.innerHTML);
+    onChange(richText(clean), clean);
+  }
+  function format(action: number | "underline") {
+    const el = ref.current, selection = window.getSelection();
+    if (!el || !selection?.rangeCount || !el.contains(selection.anchorNode) || !el.contains(selection.focusNode)) return;
+    if (selection.isCollapsed) { const range = document.createRange(); range.selectNodeContents(el); selection.removeAllRanges(); selection.addRange(range); }
+    const before = selection.getRangeAt(0).cloneRange();
+    const prefix = before.cloneRange(); prefix.selectNodeContents(el); prefix.setEnd(before.startContainer, before.startOffset);
+    const start = prefix.toString().length, end = start + before.toString().length;
+    if (action === "underline") document.execCommand("underline");
+    else {
+      const anchor = selection.anchorNode;
+      const target = anchor?.nodeType === 1 ? anchor as Element : anchor?.parentElement;
+      const pt = Math.max(6, Math.min(72, Math.round(parseFloat(getComputedStyle(target ?? el).fontSize) * .75) + action));
+      document.execCommand("fontSize", false, "7");
+      el.querySelectorAll('font[size="7"]').forEach(font => { const span = document.createElement("span"); span.style.fontSize = `${pt}pt`; span.append(...Array.from(font.childNodes)); font.replaceWith(span); });
+    }
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const range = document.createRange(); let offset = 0, node: Node | null; let began = false;
+    while ((node = walker.nextNode())) {
+      const length = node.textContent?.length ?? 0;
+      if (!began && start <= offset + length) { range.setStart(node, start - offset); began = true; }
+      if (began && end <= offset + length) { range.setEnd(node, end - offset); break; }
+      offset += length;
+    }
+    if (began) { selection.removeAllRanges(); selection.addRange(range); }
+    commit();
+  }
+  return <div className="studio-rich-field">
+    <div className="studio-format-tools" data-report-control role="group" aria-label={`${label} 서식`}>
+      <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => format(-1)} aria-label={`${label} 글자 작게`}>A−</button>
+      <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => format(1)} aria-label={`${label} 글자 크게`}>A+</button>
+      <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => format("underline")}>밑줄</button>
     </div>
-  );
+    <div ref={ref} className={`studio-rich-input ${className ?? ""}`} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label}
+      onInput={commit} onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; commit(); }}
+      onPaste={event => { event.preventDefault(); document.execCommand("insertText", false, event.clipboardData.getData("text/plain")); commit(); }}
+      onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "u") { event.preventDefault(); format("underline"); } }} />
+  </div>;
+}
+function TextBlockEditor({block, preview, onChange}: {block: TextBlock; preview: boolean; onChange: (patch: Partial<TextBlock>) => void;}) {
+  return <div className="report-authoring-block-body">
+    {preview ? <>
+      <h2 dangerouslySetInnerHTML={{__html: richHtml(block.title, block.titleHtml)}} />
+      {block.style === "bullet" ? <ul className="report-authoring-body-copy report-authoring-bullets">{richHtml(block.body, block.bodyHtml).split("\n").filter(Boolean).map((line, i) => <li key={i} dangerouslySetInnerHTML={{__html: line}} />)}</ul> :
+      <p className={`report-authoring-body-copy${block.style === "bar" ? " report-authoring-left-bar" : ""}`} dangerouslySetInnerHTML={{__html: richHtml(block.body, block.bodyHtml)}} />}
+    </> : <>
+      <RichText value={block.title} html={block.titleHtml} label="텍스트 박스 제목" className="report-authoring-title-input" onChange={(title, titleHtml) => onChange({title, titleHtml})} />
+      <div className="report-authoring-text-style" data-report-control aria-label="문장 스타일">
+        {(["plain", "bullet", "bar"] as TextStyle[]).map(style => <button type="button" key={style} aria-pressed={block.style === style} onClick={() => onChange({style})}>{style === "plain" ? "본문" : style === "bullet" ? "• 불릿" : "▌ 좌측 바"}</button>)}
+      </div>
+      <RichText value={block.body} html={block.bodyHtml} label="텍스트 박스 본문" className={`report-authoring-textarea studio-rich-${block.style}`} onChange={(body, bodyHtml) => onChange({body, bodyHtml})} />
+      {block.style === "bullet" && <small data-report-control>줄마다 불릿 한 항목입니다. Enter로 다음 항목을 작성하세요.</small>}
+    </>}
+  </div>;
 }
 
 function AnnotatedImage({
@@ -2460,6 +2422,7 @@ export default function ReportAuthoringWorkspace({
           <span role="status" aria-live="polite">{status || "이 브라우저에 자동 저장 · 공유는 HTML 저장"}</span>
         </div>
         <div className="report-authoring-toolbar-actions">
+          <button type="button" aria-pressed={draft.showPageNumbers !== false} onClick={() => updateDraft({showPageNumbers: draft.showPageNumbers === false})}>페이지 번호 {draft.showPageNumbers === false ? "OFF" : "ON"}</button>
           <button type="button" disabled={!historySize.past} onClick={() => travelHistory("past")} title="Ctrl/Cmd+Z">되돌리기</button>
           <button type="button" disabled={!historySize.future} onClick={() => travelHistory("future")} title="Ctrl/Cmd+Shift+Z 또는 Ctrl+Y">다시 실행</button>
           <button type="button" onClick={() => setPreview((value) => !value)}>
@@ -2575,6 +2538,7 @@ export default function ReportAuthoringWorkspace({
 
         <article
           ref={reportRef}
+          style={{page: draft.showPageNumbers === false ? "report-unnumbered" : "report-numbered"}}
           className={`report-authoring-paper report-authoring-paper-${reportKind}${compactPrint ? " report-authoring-print-compact" : ""}`}
           aria-label="보고서 편집 문서"
         >
