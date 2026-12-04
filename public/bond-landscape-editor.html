@@ -192,7 +192,7 @@ body.editing .plot:hover::after{content:"클릭하여 그래프 이미지 삽입
 <div class="grp"><span class="grp-label">페이지</span><button type="button" data-act="page-dup">복제</button><select id="addType" aria-label="추가할 페이지 유형"><option value="summary">핵심 요약</option><option value="analysis">기본 분석</option><option value="compare">비교·판단표</option><option value="review">리뷰·전망</option><option value="cover">표지</option><option value="toc">목차</option><option value="section">소제목 페이지</option><option value="charts">차트 전용</option></select><button type="button" data-act="page-add">추가</button><button type="button" data-act="page-del">삭제</button><button type="button" data-act="page-up">위로</button><button type="button" data-act="page-down">아래로</button></div>
 <div class="grp"><span class="grp-label">시사점</span><button type="button" data-act="take" aria-pressed="false">표시</button></div>
 <div class="grp"><span class="grp-label">차트</span><button type="button" data-act="charts" data-n="1" aria-pressed="false">1개</button><button type="button" data-act="charts" data-n="2" aria-pressed="false">2개</button><button type="button" data-act="charts" data-n="3" aria-pressed="false">3개</button><button type="button" data-act="charts" data-n="4">4개</button><button type="button" data-act="charts" data-n="6">6개</button><button type="button" data-act="charts" data-n="8">8개</button><button type="button" data-act="chart-upload">이미지 넣기/교체</button><input class="image-select" id="chartImageFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
-<div class="grp" role="group" aria-label="글자 서식"><button type="button" data-act="font-smaller">A−</button><button type="button" data-act="font-larger">A+</button><button type="button" data-act="underline">밑줄</button></div>
+<div class="grp" role="group" aria-label="글자 서식"><button type="button" data-act="font-smaller">A−</button><output id="fontSizeLabel" aria-label="글자 크기" aria-live="polite" style="min-width:4.5em;text-align:center;font-size:12px">—pt</output><button type="button" data-act="font-larger">A+</button><button type="button" data-act="underline">밑줄</button></div>
 <div class="grp"><span class="grp-label">본문</span><button type="button" data-act="add-p">문단 추가</button><button type="button" data-act="add-li">글머리 추가</button><button type="button" data-act="add-table">표 추가</button><button type="button" data-act="del-block">선택 블록 삭제</button></div>
 <div class="grp"><span class="grp-label">표</span><button type="button" data-act="row-add">행 추가</button><button type="button" data-act="col-add">열 추가</button><button type="button" data-act="row-del">선택 행 삭제</button><button type="button" data-act="col-del">선택 열 삭제</button></div>
 </div>
@@ -639,6 +639,28 @@ $('#chartForm').addEventListener('submit',function(e){
 });
 dlg.addEventListener('close',function(){editingChart=null;});
 
+function selectedFontSize(el) {
+  const selection = window.getSelection();
+  const range = selection?.rangeCount && el.contains(selection.anchorNode) && el.contains(selection.focusNode) ? selection.getRangeAt(0) : null;
+  const sizes = new Set();
+  const add = (node) => { const target = node.nodeType === 1 ? node : node.parentElement; sizes.add(Math.round(parseFloat(getComputedStyle(target ?? el).fontSize) * 7.5) / 10); };
+  if (range && !range.collapsed) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node;
+    while ((node = walker.nextNode())) if (node.textContent && range.intersectsNode(node) && !(node === range.startContainer && range.startOffset === node.textContent.length) && !(node === range.endContainer && range.endOffset === 0)) add(node);
+  } else {
+    const node = range?.startContainer ?? el;
+    add(node.nodeType === 1 ? node.childNodes[range?.startOffset ?? 0] ?? node : node);
+  }
+  if (!sizes.size) add(el);
+  const values = [...sizes].sort((a, b) => a - b);
+  return values.length === 1 ? values[0] + "pt" : values[0] + "–" + values[values.length - 1] + "pt (혼합)";
+}
+function updateFontSizeLabel(){
+  var el=lastFocus&&lastFocus.closest('[contenteditable="true"]');
+  $('#fontSizeLabel').textContent=el&&docEl.contains(el)?selectedFontSize(el):'—pt';
+}
+document.addEventListener('selectionchange',updateFontSizeLabel);
+window.addEventListener('resize',updateFontSizeLabel);
 function formatText(action){
   if(mode!=='edit')return;
   var el=lastFocus&&lastFocus.closest('[contenteditable="true"]'),sel=window.getSelection();

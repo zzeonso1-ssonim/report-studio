@@ -1195,12 +1195,36 @@ function richHtml(text: string, html?: string) {
 function richText(html: string) {
   const el = document.createElement("div"); el.innerHTML = html; return el.textContent ?? "";
 }
+function selectedFontSize(el: HTMLElement) {
+  const selection = window.getSelection();
+  const range = selection?.rangeCount && el.contains(selection.anchorNode) && el.contains(selection.focusNode) ? selection.getRangeAt(0) : null;
+  const sizes = new Set<number>();
+  const add = (node: Node) => { const target = node.nodeType === 1 ? node as Element : node.parentElement; sizes.add(Math.round(parseFloat(getComputedStyle(target ?? el).fontSize) * 7.5) / 10); };
+  if (range && !range.collapsed) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node: Node | null;
+    while ((node = walker.nextNode())) if (node.textContent && range.intersectsNode(node) && !(node === range.startContainer && range.startOffset === node.textContent.length) && !(node === range.endContainer && range.endOffset === 0)) add(node);
+  } else {
+    const node = range?.startContainer ?? el;
+    add(node.nodeType === 1 ? node.childNodes[range?.startOffset ?? 0] ?? node : node);
+  }
+  if (!sizes.size) add(el);
+  const values = [...sizes].sort((a, b) => a - b);
+  return values.length === 1 ? values[0] + "pt" : values[0] + "–" + values[values.length - 1] + "pt (혼합)";
+}
 function RichText({value, html, label, className, onChange}: {
   value: string; html?: string; label: string; className?: string;
   onChange: (value: string, html: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
+  const [fontSizeLabel, setFontSizeLabel] = useState("—pt");
+  useEffect(() => {
+    const update = () => { if (ref.current) setFontSizeLabel(selectedFontSize(ref.current)); };
+    const frame = requestAnimationFrame(update);
+    document.addEventListener("selectionchange", update);
+    window.addEventListener("resize", update);
+    return () => { cancelAnimationFrame(frame); document.removeEventListener("selectionchange", update); window.removeEventListener("resize", update); };
+  }, [value, html]);
   useEffect(() => {
     const el = ref.current;
     if (el && safeRichHtml(el.innerHTML) !== richHtml(value, html)) el.innerHTML = richHtml(value, html);
@@ -1239,6 +1263,7 @@ function RichText({value, html, label, className, onChange}: {
   return <div className="studio-rich-field">
     <div className="studio-format-tools" data-report-control role="group" aria-label={`${label} 서식`}>
       <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => format(-1)} aria-label={`${label} 글자 작게`}>A−</button>
+      <output aria-label={`${label} 글자 크기`} aria-live="polite" style={{minWidth: "4.5em", alignSelf: "center", textAlign: "center", fontSize: 12}}>{fontSizeLabel}</output>
       <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => format(1)} aria-label={`${label} 글자 크게`}>A+</button>
       <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => format("underline")}>밑줄</button>
     </div>
