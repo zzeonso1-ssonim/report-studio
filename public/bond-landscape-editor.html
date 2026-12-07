@@ -178,27 +178,40 @@ body.editing .plot:hover::after{content:"클릭하여 그래프 이미지 삽입
 /* Review evidence uses half the content body, excluding the title and footer. */
 .slide[data-type="review"] .body>.cols>div>.chart{height:var(--evidence-card-height,auto);min-height:var(--evidence-card-height,0px);margin-top:var(--evidence-card-gap,.5em)}
 .slide[data-type="review"] .body>.cols>div>.chart>.plot{height:auto;min-height:0;flex:1 1 auto;aspect-ratio:auto;max-height:none}
+
+/* Keep navigation and secondary tools out of the document viewport. */
+.toolbar{padding:7px 12px;gap:5px}
+.primary-row{gap:6px 12px}.file-primary{margin-left:auto}
+.page-controls select{width:175px;max-width:30vw}#pageCount{font-size:11px;color:#667687}
+.compact-row{gap:6px 12px}.compact-row .status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%;}
+.toolbar-panel{position:absolute;top:100%;left:12px;right:12px;background:white;border:1px solid #ced8df;border-radius:0 0 8px 8px;padding:12px;box-shadow:0 12px 28px #202a3426;max-height:min(50vh,360px);overflow:auto}
+.toolbar-panel .tb-row{margin-top:10px}.panel-heading{display:flex;align-items:center;gap:8px;margin-bottom:10px}.panel-heading button:last-child{margin-left:auto}
+.nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:5px}.nav button{text-align:left}
+.toolbar .ovf{color:#b3261e;border-color:#edcbc8}.ovf:empty{display:none}
+@media screen{.workspace{padding-top:8px}.intro{display:none}.frame{margin-inline:auto}.slide{scroll-margin-top:110px}}
+@media(max-width:700px){.toolbar{padding:6px}.primary-row{gap:5px}.file-primary{margin-left:0}.compact-row .status{max-width:100%;flex-basis:100%}.page-controls select{width:140px}.toolbar-panel{left:6px;right:6px}}
 </style></head><body>
 <header class="toolbar ui" data-shell>
-<div class="tb-row">
-<strong class="appname">채권전략 가로형 편집기</strong>
+<div class="tb-row primary-row">
 <div class="grp" role="group" aria-label="모드"><button type="button" data-act="mode-edit" aria-pressed="true">편집</button><button type="button" data-act="mode-preview" aria-pressed="false">미리보기</button></div>
 <div class="grp" role="group" aria-label="편집 기록"><button type="button" data-act="undo" title="실행취소 (⌘/Ctrl+Z)" disabled>실행취소</button><button type="button" data-act="redo" title="다시실행 (⌘/Ctrl+Shift+Z, Ctrl+Y)" disabled>다시실행</button></div>
-<nav class="nav" id="nav" role="tablist" aria-label="페이지"></nav>
-<button type="button" data-act="show-all" aria-pressed="false">전체 보기</button>
-<span class="status" id="status" role="status" aria-live="polite"></span>
+<div class="grp page-controls"><button type="button" data-act="prev-page" aria-label="이전 페이지">‹</button><select id="pageSelect" aria-label="현재 페이지"></select><span id="pageCount"></span><button type="button" data-act="next-page" aria-label="다음 페이지">›</button><button type="button" data-act="toggle-pages" aria-expanded="false" aria-controls="pagePanel">페이지 목록</button></div>
+<div class="grp file-primary"><button type="button" data-act="save-html">HTML 저장</button><button type="button" data-act="import-html">HTML 가져오기</button><button type="button" data-act="toggle-tools" aria-expanded="false" aria-controls="toolPanel">추가 도구</button></div>
 </div>
-<div class="tb-row edit-only">
+<div class="tb-row compact-row"><div class="edit-only"><div class="grp" role="group" aria-label="글자 서식"><button type="button" data-act="font-smaller">A−</button><output id="fontSizeLabel" aria-label="글자 크기" aria-live="polite" style="min-width:4.5em;text-align:center;font-size:12px">—pt</output><button type="button" data-act="font-larger">A+</button><button type="button" data-act="underline">밑줄</button></div></div><button type="button" data-act="fit-page">너비 맞춤</button><button type="button" class="ovf" id="ovf" data-act="toggle-pages" title="페이지 목록에서 넘치는 페이지 확인"></button><span class="status" id="status" role="status" aria-live="polite"></span></div>
+<div id="pagePanel" class="toolbar-panel" hidden><div class="panel-heading"><strong>페이지 목록</strong><button type="button" data-act="show-all" aria-pressed="false">전체 보기</button><button type="button" data-act="close-panels">닫기</button></div><nav class="nav" id="nav" role="tablist" aria-label="페이지"></nav></div>
+<div id="toolPanel" class="toolbar-panel" hidden><div class="panel-heading"><strong>추가 도구</strong><button type="button" data-act="close-panels">닫기</button></div><div class="tb-row edit-only">
 <div class="grp"><span class="grp-label">페이지</span><button type="button" data-act="page-dup">복제</button><select id="addType" aria-label="추가할 페이지 유형"><option value="summary">핵심 요약</option><option value="analysis">기본 분석</option><option value="compare">비교·판단표</option><option value="review">리뷰·전망</option><option value="cover">표지</option><option value="toc">목차</option><option value="section">소제목 페이지</option><option value="charts">차트 전용</option></select><button type="button" data-act="page-add">추가</button><button type="button" data-act="page-del">삭제</button><button type="button" data-act="page-up">위로</button><button type="button" data-act="page-down">아래로</button></div>
 <div class="grp"><span class="grp-label">시사점</span><button type="button" data-act="take" aria-pressed="false">표시</button></div>
 <div class="grp"><span class="grp-label">차트</span><button type="button" data-act="charts" data-n="1" aria-pressed="false">1개</button><button type="button" data-act="charts" data-n="2" aria-pressed="false">2개</button><button type="button" data-act="charts" data-n="3" aria-pressed="false">3개</button><button type="button" data-act="charts" data-n="4">4개</button><button type="button" data-act="charts" data-n="6">6개</button><button type="button" data-act="charts" data-n="8">8개</button><button type="button" data-act="chart-upload">이미지 넣기/교체</button><input class="image-select" id="chartImageFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
-<div class="grp" role="group" aria-label="글자 서식"><button type="button" data-act="font-smaller">A−</button><output id="fontSizeLabel" aria-label="글자 크기" aria-live="polite" style="min-width:4.5em;text-align:center;font-size:12px">—pt</output><button type="button" data-act="font-larger">A+</button><button type="button" data-act="underline">밑줄</button></div>
+
 <div class="grp"><span class="grp-label">본문</span><button type="button" data-act="add-p">문단 추가</button><button type="button" data-act="add-li">글머리 추가</button><button type="button" data-act="add-table">표 추가</button><button type="button" data-act="del-block">선택 블록 삭제</button></div>
 <div class="grp"><span class="grp-label">표</span><button type="button" data-act="row-add">행 추가</button><button type="button" data-act="col-add">열 추가</button><button type="button" data-act="row-del">선택 행 삭제</button><button type="button" data-act="col-del">선택 열 삭제</button></div>
 </div>
 <div class="tb-row">
-<div class="grp"><span class="grp-label">파일</span><button type="button" data-act="save-html">HTML 저장</button><button type="button" data-act="save-as" hidden>위치 지정 저장</button><button type="button" data-act="backup">JSON 백업</button><button type="button" data-act="import-html">HTML 가져오기</button><input type="file" id="importHtmlFile" accept="text/html,.html,.htm" aria-label="HTML 가져오기" hidden><button type="button" data-act="import">JSON 불러오기</button><input type="file" id="importFile" accept="application/json,.json" hidden><button type="button" data-act="print">인쇄 (A4 가로 전체)</button></div>
-<span class="ovf" id="ovf"></span>
+<div class="grp"><span class="grp-label">파일</span><button type="button" data-act="save-as" hidden>위치 지정 저장</button><button type="button" data-act="backup">JSON 백업</button><input type="file" id="importHtmlFile" accept="text/html,.html,.htm" aria-label="HTML 가져오기" hidden><button type="button" data-act="import">JSON 불러오기</button><input type="file" id="importFile" accept="application/json,.json" hidden><button type="button" data-act="print">인쇄 (A4 가로 전체)</button></div>
+
+</div>
 </div>
 </header>
 <main class="workspace" data-shell>
@@ -434,11 +447,11 @@ function applyEditable(){
   });
 }
 function buildNav(){
-  nav.replaceChildren();
-  slides().forEach(function(s,i){var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.page=String(i);b.textContent=pad(i+1)+' '+(TYPES[s.getAttribute('data-type')]||'페이지');nav.appendChild(b);});
+  nav.replaceChildren();$('#pageSelect').replaceChildren();
+  slides().forEach(function(s,i){var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.page=String(i);b.textContent=pad(i+1)+' '+(TYPES[s.getAttribute('data-type')]||'페이지');nav.appendChild(b);var option=document.createElement('option');option.value=String(i);option.textContent=b.textContent;$('#pageSelect').appendChild(option);});
   markNav();
 }
-function markNav(){var ov=lastOverflow;Array.prototype.forEach.call(nav.children,function(b,i){b.setAttribute('aria-selected',String(i===current));var o=ov[i]&&ov[i].overflow;b.classList.toggle('has-ovf',!!o);b.title=o?'내용이 페이지를 넘침':'';});}
+function markNav(){var ov=lastOverflow;$('#pageSelect').value=String(current);$('#pageCount').textContent='/ '+slides().length+'쪽';$('[data-act=prev-page]').disabled=current<=0;$('[data-act=next-page]').disabled=current>=slides().length-1;Array.prototype.forEach.call(nav.children,function(b,i){b.setAttribute('aria-selected',String(i===current));var o=ov[i]&&ov[i].overflow;b.classList.toggle('has-ovf',!!o);b.title=o?'내용이 페이지를 넘침':'';});}
 function selectPage(i,scroll){
   var sl=slides();if(!sl.length)return;
   current=Math.max(0,Math.min(sl.length-1,i|0));
@@ -501,7 +514,8 @@ function exportHTML(st){
 }
 
 /* ---------- overflow / layout ---------- */
-function fit(){var avail=stage.clientWidth;var z=avail>0?Math.min(1,avail/(SLIDE_W+2)):1;docEl.style.zoom=z<1?String(Math.floor(z*1000)/1000):'';}
+var fitWholePage=true;
+function fit(){var avail=stage.clientWidth;var z=avail>0?Math.min(1,avail/(SLIDE_W+2)):1;if(fitWholePage&&!document.body.classList.contains('show-all'))z=Math.min(z,Math.max(180,window.innerHeight-toolbar.offsetHeight-30)/(210*96/25.4));docEl.style.zoom=z<1?String(Math.floor(z*1000)/1000):'';}
 function alignEvidenceCards(){
   $$('.slide[data-type="review"] .body>.cols',docEl).forEach(function(cols){
     cols.style.removeProperty('--evidence-card-height');
@@ -538,7 +552,7 @@ function checkOverflow(){
   document.body.classList.remove('measuring');
   lastOverflow=res;markNav();
   var bad=res.filter(function(r){return r.overflow;}).map(function(r){return pad(r.page);});
-  ovfEl.textContent=bad.length?'넘침 경고: '+bad.join(', ')+'쪽 (인쇄 시 잘림)':'';
+  ovfEl.textContent=bad.length?'넘침 '+bad.length+'쪽 · 확인':'';ovfEl.title=bad.length?'넘침 경고: '+bad.join(', ')+'쪽 (인쇄 시 잘림)':'';
   return res;
 }
 function scheduleOverflow(){clearTimeout(ovfTimer);ovfTimer=setTimeout(checkOverflow,200);}
@@ -715,20 +729,30 @@ docEl.addEventListener('paste',function(e){
   historyRemember();historyBreak();historyBatch++;try{t.replace(/\r\n?/g,'\n').split('\n').forEach(function(ln,i){if(i)insertBreak();if(ln)document.execCommand('insertText',false,ln);});}finally{historyBatch--;historyBreak();saveLocal();scheduleOverflow();}
 });
 docEl.addEventListener('drop',function(e){e.preventDefault();});
+function closePanels(){['pagePanel','toolPanel'].forEach(function(id){$('#'+id).hidden=true;});$$('[aria-controls="pagePanel"],[aria-controls="toolPanel"]',toolbar).forEach(function(b){b.setAttribute('aria-expanded','false');});}
+function togglePanel(id){var open=$('#'+id).hidden;closePanels();$('#'+id).hidden=!open;var b=$('[aria-controls="'+id+'"]',toolbar);if(b)b.setAttribute('aria-expanded',String(open));}
+$('#pageSelect').addEventListener('change',function(){lastFocus=null;selectPage(Number(this.value),true);saveLocal();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closePanels();});
+document.addEventListener('click',function(e){if(!toolbar.contains(e.target))closePanels();});
 toolbar.addEventListener('mousedown',function(e){if(e.target.closest('button')){historyRemember();historyBreak();e.preventDefault();}});
 toolbar.addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b||b.disabled)return;
-  if(b.parentElement===nav){lastFocus=null;selectPage(Number(b.dataset.page),true);saveLocal();return;}
+  if(b.parentElement===nav){closePanels();lastFocus=null;selectPage(Number(b.dataset.page),true);saveLocal();return;}
   historyBreak();
   switch(b.dataset.act){
+    case 'toggle-pages':togglePanel('pagePanel');break;
+    case 'toggle-tools':togglePanel('toolPanel');break;
+    case 'close-panels':closePanels();break;
+    case 'prev-page':case 'next-page':lastFocus=null;selectPage(current+(b.dataset.act==='prev-page'?-1:1),true);saveLocal();break;
+    case 'fit-page':fitWholePage=!fitWholePage;b.textContent=fitWholePage?'너비 맞춤':'한 쪽 맞춤';fit();break;
     case 'font-smaller':formatText(-1);break;
     case 'font-larger':formatText(1);break;
     case 'underline':formatText('underline');break;
     case 'undo':undo();break;
     case 'redo':redo();break;
-    case 'mode-edit':setMode('edit');break;
-    case 'mode-preview':setMode('preview');break;
-    case 'show-all':var on=!document.body.classList.contains('show-all');document.body.classList.toggle('show-all',on);b.setAttribute('aria-pressed',String(on));if(on)curSlide().scrollIntoView({block:'start'});break;
+    case 'mode-edit':setMode('edit');closePanels();fit();break;
+    case 'mode-preview':setMode('preview');closePanels();fit();break;
+    case 'show-all':var on=!document.body.classList.contains('show-all');document.body.classList.toggle('show-all',on);b.setAttribute('aria-pressed',String(on));closePanels();fit();if(on)curSlide().scrollIntoView({block:'start'});break;
     case 'page-dup':duplicatePage();break;
     case 'page-add':addPage($('#addType').value);break;
     case 'page-del':deletePage();break;
