@@ -239,7 +239,7 @@ var SCHEMA='bond-landscape-editor',VERSION=1,DEFAULT_DOC_ID='bond-landscape-desi
 var TYPES={cover:'표지',toc:'목차',section:'소제목 페이지',charts:'차트 전용',summary:'핵심 요약',analysis:'기본 분석',compare:'비교·판단표',review:'리뷰·전망'};
 var TAKE_TEXT='시사점 · 채권 대응에 연결되는 별도 판단이 있을 때만 작성함';
 var DEFAULT_VALUES=[45,62,50,76,64,84];
-var MAX_BODY=30000000,MAX_PAGES=60,MAX_BARS=24,MAX_IMPORT=35000000,MAX_LABEL=40,MAX_IMAGE=3145728,MAX_IMAGES=20971520;
+var MAX_BODY=30000000,MAX_PAGES=300,MAX_BARS=24,MAX_IMPORT=35000000,MAX_LABEL=40,MAX_IMAGE=3145728,MAX_IMAGES=20971520;
 var SLIDE_W=297*96/25.4;
 var DOCID_RE=/^[A-Za-z0-9][\w.-]{2,80}$/;
 var NUM='-?\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?';
@@ -344,7 +344,7 @@ function validateBodyFragment(frag){
   Array.prototype.slice.call(frag.childNodes).forEach(function(n){if(n.nodeType===3&&!n.textContent.trim())n.remove();});
   var kids=Array.prototype.slice.call(frag.childNodes);
   if(!kids.length)return '페이지가 없음';
-  if(kids.length>MAX_PAGES)return '페이지 수 초과('+kids.length+')';
+  if(kids.length>MAX_PAGES)return '페이지 수 초과('+kids.length+'쪽 / 최대 '+MAX_PAGES+'쪽)';
   for(var i=0;i<kids.length;i++){var k=kids[i];if(!(k.nodeType===1&&k.tagName.toUpperCase()==='SECTION'&&k.classList.contains('slide')))return '최상위 요소는 페이지(section.slide)만 허용됨';}
   return null;
 }
