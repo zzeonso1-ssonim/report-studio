@@ -197,7 +197,7 @@ body.editing .plot:hover::after{content:"클릭하여 그래프 이미지 삽입
 <div class="grp"><span class="grp-label">표</span><button type="button" data-act="row-add">행 추가</button><button type="button" data-act="col-add">열 추가</button><button type="button" data-act="row-del">선택 행 삭제</button><button type="button" data-act="col-del">선택 열 삭제</button></div>
 </div>
 <div class="tb-row">
-<div class="grp"><span class="grp-label">파일</span><button type="button" data-act="save-html">HTML 저장</button><button type="button" data-act="save-as" hidden>위치 지정 저장</button><button type="button" data-act="backup">JSON 백업</button><button type="button" data-act="import">JSON 불러오기</button><input type="file" id="importFile" accept="application/json,.json" hidden><button type="button" data-act="print">인쇄 (A4 가로 전체)</button></div>
+<div class="grp"><span class="grp-label">파일</span><button type="button" data-act="save-html">HTML 저장</button><button type="button" data-act="save-as" hidden>위치 지정 저장</button><button type="button" data-act="backup">JSON 백업</button><button type="button" data-act="import-html">HTML 가져오기</button><input type="file" id="importHtmlFile" accept="text/html,.html,.htm" aria-label="HTML 가져오기" hidden><button type="button" data-act="import">JSON 불러오기</button><input type="file" id="importFile" accept="application/json,.json" hidden><button type="button" data-act="print">인쇄 (A4 가로 전체)</button></div>
 <span class="ovf" id="ovf"></span>
 </div>
 </header>
@@ -750,6 +750,7 @@ toolbar.addEventListener('click',function(e){
     case 'save-as':saveHTMLPicker();break;
     case 'backup':var st=saveLocal();download(baseName()+'-backup-'+stamp()+'.json',JSON.stringify(st,null,2),'application/json');setStatus('JSON 백업 내려받기 완료');break;
     case 'import':$('#importFile').click();break;
+    case 'import-html':$('#importHtmlFile').click();break;
     case 'print':doPrint();break;
   }
 });
@@ -763,19 +764,32 @@ function saveHTMLPicker(){
 }
 if(typeof window.showSaveFilePicker==='function')$('[data-act=save-as]',toolbar).hidden=false;
 $('#chartImageFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)){setStatus('이미지 넣기 실패: PNG, JPEG, WEBP만 지원함',true);return;}if(f.size>MAX_IMAGE){setStatus('이미지 넣기 실패: 한 장은 3MiB 이하',true);return;}var s=curSlide(),all=plotCharts(s),el=focusedIn(s),c=el&&el.closest('.chart');if(!c||!all.includes(c)||c.hidden)c=all.filter(x=>!x.hidden)[0];if(!c){setStatus('이미지를 넣을 차트가 없음',true);return;}var rd=new FileReader();rd.onload=function(){var buf=rd.result,u=new Uint8Array(buf),ok=f.type==='image/png'?u.length>8&&u[0]===137&&u[1]===80&&u[2]===78&&u[3]===71:f.type==='image/jpeg'?u.length>3&&u[0]===255&&u[1]===216&&u[2]===255:u.length>12&&String.fromCharCode.apply(null,Array.from(u.slice(0,4)))==='RIFF'&&String.fromCharCode.apply(null,Array.from(u.slice(8,12)))==='WEBP';if(!ok){setStatus('이미지 넣기 실패: 실제 PNG/JPEG/WEBP 파일이 아니거나 손상됨',true);return;}var blobURL=URL.createObjectURL(f),probe=new Image();probe.onload=function(){URL.revokeObjectURL(blobURL);if(!probe.naturalWidth||!probe.naturalHeight){setStatus('이미지 넣기 실패: 파일이 손상됨',true);return;}var fr=new FileReader();fr.onload=function(){var pageNow=slides().indexOf(c.closest('.slide'));if(pageNow<0||!c.isConnected){setStatus('이미지 적용 중 문서가 바뀌어 취소함',true);return;}var r=setChartImage(pageNow,plotCharts(slides()[pageNow]).indexOf(c),fr.result);setStatus(r.ok?'이미지 적용 완료 · 원본 비율 유지':'이미지 적용 실패: '+r.error,!r.ok);};fr.readAsDataURL(f);};probe.onerror=function(){URL.revokeObjectURL(blobURL);setStatus('이미지 넣기 실패: 파일이 손상됨',true);};probe.src=blobURL;};rd.onerror=function(){setStatus('이미지 파일을 읽지 못함',true);};rd.readAsArrayBuffer(f);});
-$('#importFile').addEventListener('change',function(e){
+var importRequest=0;
+function importDocument(e){
+  var request=++importRequest,isHtml=e.target.id==='importHtmlFile';
   var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   if(f.size>MAX_IMPORT){setStatus('불러오기 실패: 파일이 너무 큼',true);return;}
   f.text().then(function(txt){
-    var st;try{st=JSON.parse(txt);}catch(err){setStatus('불러오기 실패: JSON 형식 오류',true);return;}
+    if(request!==importRequest)return;
+    var st;
+    try{
+      if(isHtml){
+        var parsed=new DOMParser().parseFromString(txt,'text/html');
+        var embedded=parsed.querySelector('script#embeddedState[type="application/json"]');
+        if(!embedded)throw new Error('missing state');
+        st=JSON.parse(embedded.textContent);
+      }else st=JSON.parse(txt);
+    }catch(err){setStatus(isHtml?'불러오기 실패: 가로형 편집기에서 HTML 저장한 파일을 선택하세요':'불러오기 실패: JSON 형식 오류',true);return;}
     var v=validateState(st);if(v){setStatus('불러오기 실패: '+v,true);return;}
     var allow=false;
     if(st.docId!==docId){if(!confirm('다른 문서('+st.docId+')의 백업입니다. 현재 문서에 불러올까요?\n현재 내용은 브라우저에 직전본으로 보관됩니다.'))return;allow=true;}
     else if(!confirm('백업('+new Date(st.savedAt).toLocaleString('ko-KR')+') 내용으로 바꿀까요?\n현재 내용은 브라우저에 직전본으로 보관됩니다.'))return;
     var r=restoreState(st,{allowDocIdMismatch:allow});
     setStatus(r.ok?'불러오기 완료 · '+slides().length+'쪽':'불러오기 실패: '+r.error,!r.ok);
-  });
-});
+  }).catch(function(){if(request===importRequest)setStatus('불러오기 실패: 파일을 읽지 못했습니다. 다시 선택하세요',true);});
+}
+$('#importFile').addEventListener('change',importDocument);
+$('#importHtmlFile').addEventListener('change',importDocument);
 function doPrint(){var bad=checkOverflow().filter(function(r){return r.overflow;});if(bad.length){setStatus('인쇄 차단: '+bad.map(function(r){return pad(r.page);}).join(', ')+'쪽이 넘칩니다. 내용을 줄이거나 페이지를 나눈 뒤 다시 인쇄하세요.',true);return;}window.print();}
 window.addEventListener('beforeprint',function(){docEl.style.zoom='';});
 window.addEventListener('afterprint',fit);
