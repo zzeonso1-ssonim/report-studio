@@ -1801,3 +1801,7 @@ body.report-authoring-printing { display: block !important; background: #fff !im
 .studio-rich-field { min-width: 0; }
 .studio-rich-bar { border-left: 4px solid #155681; padding-left: 12px; }
 @media print { .studio-format-tools { display: none !important; } }
+
+.studio-rich-bullet > ul { margin: 0; padding-left: 22px; list-style: disc outside; }
+.studio-rich-bullet > ul > li { display: list-item; padding-left: 3px; }
+.studio-rich-bullet > ul > li::marker { color: var(--author-blue); }

@@ -1211,8 +1211,8 @@ function selectedFontSize(el: HTMLElement) {
   const values = [...sizes].sort((a, b) => a - b);
   return values.length === 1 ? values[0] + "pt" : values[0] + "–" + values[values.length - 1] + "pt (혼합)";
 }
-function RichText({value, html, label, className, onChange}: {
-  value: string; html?: string; label: string; className?: string;
+function RichText({value, html, label, className, bullet = false, onChange}: {
+  value: string; html?: string; label: string; className?: string; bullet?: boolean;
   onChange: (value: string, html: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -1227,8 +1227,13 @@ function RichText({value, html, label, className, onChange}: {
   }, [value, html]);
   useEffect(() => {
     const el = ref.current;
-    if (el && safeRichHtml(el.innerHTML) !== richHtml(value, html)) el.innerHTML = richHtml(value, html);
-  }, [value, html]);
+    if (!el) return;
+    const clean = richHtml(value, html);
+    const hasList = !!el.querySelector(":scope > ul");
+    if (safeRichHtml(el.innerHTML) !== clean || hasList !== bullet) {
+      el.innerHTML = bullet ? '<ul>' + clean.split("\n").map(line => '<li>' + (line || '<br>') + '</li>').join('') + '</ul>' : clean;
+    }
+  }, [value, html, bullet]);
   function commit() {
     if (!ref.current || composing.current) return;
     const clean = safeRichHtml(ref.current.innerHTML);
@@ -1284,7 +1289,7 @@ function TextBlockEditor({block, preview, onChange}: {block: TextBlock; preview:
       <div className="report-authoring-text-style" data-report-control aria-label="문장 스타일">
         {(["plain", "bullet", "bar"] as TextStyle[]).map(style => <button type="button" key={style} aria-pressed={block.style === style} onClick={() => onChange({style})}>{style === "plain" ? "본문" : style === "bullet" ? "• 불릿" : "▌ 좌측 바"}</button>)}
       </div>
-      <RichText value={block.body} html={block.bodyHtml} label="텍스트 박스 본문" className={`report-authoring-textarea studio-rich-${block.style}`} onChange={(body, bodyHtml) => onChange({body, bodyHtml})} />
+      <RichText value={block.body} html={block.bodyHtml} bullet={block.style === "bullet"} label="텍스트 박스 본문" className={`report-authoring-textarea studio-rich-${block.style}`} onChange={(body, bodyHtml) => onChange({body, bodyHtml})} />
       {block.style === "bullet" && <small data-report-control>줄마다 불릿 한 항목입니다. Enter로 다음 항목을 작성하세요.</small>}
     </>}
   </div>;
