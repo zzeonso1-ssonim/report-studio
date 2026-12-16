@@ -190,6 +190,16 @@ body.editing .plot:hover::after{content:"클릭하여 그래프 이미지 삽입
 .toolbar .ovf{color:#b3261e;border-color:#edcbc8}.ovf:empty{display:none}
 @media screen{.workspace{padding-top:8px}.intro{display:none}.frame{margin-inline:auto}.slide{scroll-margin-top:110px}}
 @media(max-width:700px){.toolbar{padding:6px}.primary-row{gap:5px}.file-primary{margin-left:0}.compact-row .status{max-width:100%;flex-basis:100%}.page-controls select{width:140px}.toolbar-panel{left:6px;right:6px}}
+.slide .left-bar{border-left:4px solid #155681;padding-left:.7em}
+.chart[data-fit="uniform"] .plot img{object-fit:fill}
+.plot .marks{pointer-events:all;position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;z-index:2}
+.plot .marks>*{pointer-events:stroke;cursor:move}
+body.editing .plot.active-image{box-shadow:0 0 0 2px #08785f}
+body.editing .marks .picked{stroke-dasharray:6 3}
+body.editing .plot[data-empty="1"]::before{content:"이미지 선택";position:absolute;inset:0;display:grid;place-items:center;color:#155681;font-size:11pt}
+#imageTools input{width:30px;height:26px;padding:1px}
+#imageTools [data-act="image-delete"]{color:#a12626}
+@media print{body.editing .plot.active-image{box-shadow:none}body.editing .marks .picked{stroke-dasharray:none}body.editing .plot[data-empty="1"]::before{display:none}}
 </style></head><body>
 <header class="toolbar ui" data-shell>
 <div class="tb-row primary-row">
@@ -198,14 +208,22 @@ body.editing .plot:hover::after{content:"클릭하여 그래프 이미지 삽입
 <div class="grp page-controls"><button type="button" data-act="prev-page" aria-label="이전 페이지">‹</button><select id="pageSelect" aria-label="현재 페이지"></select><span id="pageCount"></span><button type="button" data-act="next-page" aria-label="다음 페이지">›</button><button type="button" data-act="toggle-pages" aria-expanded="false" aria-controls="pagePanel">페이지 목록</button></div>
 <div class="grp file-primary"><button type="button" data-act="save-html">HTML 저장</button><button type="button" data-act="import-html">HTML 가져오기</button><button type="button" data-act="toggle-tools" aria-expanded="false" aria-controls="toolPanel">추가 도구</button></div>
 </div>
-<div class="tb-row compact-row"><div class="edit-only"><div class="grp" role="group" aria-label="글자 서식"><button type="button" data-act="font-smaller">A−</button><output id="fontSizeLabel" aria-label="글자 크기" aria-live="polite" style="min-width:4.5em;text-align:center;font-size:12px">—pt</output><button type="button" data-act="font-larger">A+</button><button type="button" data-act="underline">밑줄</button></div></div><button type="button" data-act="fit-page">너비 맞춤</button><button type="button" class="ovf" id="ovf" data-act="toggle-pages" title="페이지 목록에서 넘치는 페이지 확인"></button><span class="status" id="status" role="status" aria-live="polite"></span></div>
+<div class="tb-row compact-row"><div class="edit-only"><div class="grp" role="group" aria-label="글자 서식"><button type="button" data-act="font-smaller">A−</button><output id="fontSizeLabel" aria-label="글자 크기" aria-live="polite" style="min-width:4.5em;text-align:center;font-size:12px">—pt</output><button type="button" data-act="font-larger">A+</button><button type="button" data-act="underline">밑줄</button>
+<button type="button" data-style="plain">본문</button><button type="button" data-style="bullet">• 불릿</button><button type="button" data-style="bar">▌ 좌측 바</button></div></div><div class="edit-only" id="imageTools" hidden><div class="grp" role="group" aria-label="이미지 강조">
+<button type="button" data-act="chart-upload">이미지 교체</button>
+<button type="button" data-act="image-delete">이미지 삭제</button>
+<button type="button" data-tool="select">선택</button><button type="button" data-tool="line">선</button><button type="button" data-tool="ellipse">원</button><button type="button" data-tool="rect">네모</button>
+<label>색상 <input id="ink" type="color" value="#d32f2f" aria-label="도형 색상"></label>
+<button type="button" data-act="mark-delete">선택 도형 삭제</button>
+<select id="imageFit" aria-label="이미지 배치"><option value="natural">원본 비율</option><option value="uniform">박스 채우기(비율 변경)</option></select>
+</div></div><button type="button" data-act="fit-page">너비 맞춤</button><button type="button" class="ovf" id="ovf" data-act="toggle-pages" title="페이지 목록에서 넘치는 페이지 확인"></button><span class="status" id="status" role="status" aria-live="polite"></span></div>
 <div id="pagePanel" class="toolbar-panel" hidden><div class="panel-heading"><strong>페이지 목록</strong><button type="button" data-act="show-all" aria-pressed="false">전체 보기</button><button type="button" data-act="close-panels">닫기</button></div><nav class="nav" id="nav" role="tablist" aria-label="페이지"></nav></div>
 <div id="toolPanel" class="toolbar-panel" hidden><div class="panel-heading"><strong>추가 도구</strong><button type="button" data-act="close-panels">닫기</button></div><div class="tb-row edit-only">
 <div class="grp"><span class="grp-label">페이지</span><button type="button" data-act="page-dup">복제</button><select id="addType" aria-label="추가할 페이지 유형"><option value="summary">핵심 요약</option><option value="analysis">기본 분석</option><option value="compare">비교·판단표</option><option value="review">리뷰·전망</option><option value="cover">표지</option><option value="toc">목차</option><option value="section">소제목 페이지</option><option value="charts">차트 전용</option></select><button type="button" data-act="page-add">추가</button><button type="button" data-act="page-del">삭제</button><button type="button" data-act="page-up">위로</button><button type="button" data-act="page-down">아래로</button></div>
 <div class="grp"><span class="grp-label">시사점</span><button type="button" data-act="take" aria-pressed="false">표시</button></div>
-<div class="grp"><span class="grp-label">차트</span><button type="button" data-act="charts" data-n="1" aria-pressed="false">1개</button><button type="button" data-act="charts" data-n="2" aria-pressed="false">2개</button><button type="button" data-act="charts" data-n="3" aria-pressed="false">3개</button><button type="button" data-act="charts" data-n="4">4개</button><button type="button" data-act="charts" data-n="6">6개</button><button type="button" data-act="charts" data-n="8">8개</button><button type="button" data-act="chart-upload">이미지 넣기/교체</button><input class="image-select" id="chartImageFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
+<div class="grp"><span class="grp-label">차트</span><button type="button" data-act="charts" data-n="1" aria-pressed="false">1개</button><button type="button" data-act="charts" data-n="2" aria-pressed="false">2개</button><button type="button" data-act="charts" data-n="3" aria-pressed="false">3개</button><button type="button" data-act="charts" data-n="4">4개</button><button type="button" data-act="charts" data-n="6">6개</button><button type="button" data-act="charts" data-n="8">8개</button><button type="button" data-act="chart-upload">이미지 넣기/교체</button><button type="button" data-act="image-url">외부 이미지 URL</button><input class="image-select" id="chartImageFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
 
-<div class="grp"><span class="grp-label">본문</span><button type="button" data-act="add-p">문단 추가</button><button type="button" data-act="add-li">글머리 추가</button><button type="button" data-act="add-table">표 추가</button><button type="button" data-act="del-block">선택 블록 삭제</button></div>
+<div class="grp"><span class="grp-label">본문</span><button type="button" data-act="add-p">문단 추가</button><button type="button" data-act="add-li">글머리 추가</button><button type="button" data-act="add-image">이미지 추가</button><button type="button" data-act="add-table">표 추가</button><button type="button" data-act="block-up" aria-label="위로 이동">↑</button><button type="button" data-act="block-down" aria-label="아래로 이동">↓</button><button type="button" data-act="del-block">선택 블록 삭제</button></div>
 <div class="grp"><span class="grp-label">표</span><button type="button" data-act="row-add">행 추가</button><button type="button" data-act="col-add">열 추가</button><button type="button" data-act="row-del">선택 행 삭제</button><button type="button" data-act="col-del">선택 열 삭제</button></div>
 </div>
 <div class="tb-row">
@@ -259,7 +277,7 @@ var NUM='-?\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?';
 var VALUES_RE=new RegExp('^'+NUM+'(?:,'+NUM+'){0,'+(MAX_BARS-1)+'}$','i');
 var NUM_TOKEN_RE=/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
 var CLASS_RE=/^[A-Za-z][\w-]{0,40}$/;
-var UI_CLASSES=new Set(['is-current','is-sel','overflow','has-ovf']);
+var UI_CLASSES=new Set(['active-image','is-current','is-sel','overflow','has-ovf']);
 var ALLOWED_TAGS=new Set('SECTION DIV SPAN P H1 H2 H3 H4 UL OL LI B STRONG I EM U S BR IMG TABLE THEAD TBODY TFOOT TR TH TD SUP SUB SMALL MARK'.split(' '));
 var DANGEROUS_TAGS=new Set('SCRIPT IFRAME OBJECT EMBED LINK META STYLE BASE FORM INPUT TEXTAREA BUTTON SELECT OPTION SVG MATH IMAGE VIDEO AUDIO SOURCE TRACK FRAME FRAMESET TEMPLATE NOSCRIPT APPLET PORTAL CANVAS PICTURE AREA MAP DIALOG OBJECT PARAM'.split(' '));
 var URL_ATTRS=new Set(['href','src','srcset','action','formaction','xlink:href','poster','background','ping','data','codebase','cite','longdesc','lowsrc','dynsrc','manifest']);
@@ -323,6 +341,8 @@ function checkAttr(el,n,v){
     case 'data-type':return Object.prototype.hasOwnProperty.call(TYPES,v);
     case 'data-n':return /^(?:1|2|3|4|6|8)$/.test(v);
     case 'data-mode':return v==='image'||v==='data';
+    case 'data-fit':return v==='uniform';
+    case 'data-marks':return validMarks(v);
     case 'data-image':return imageDataBytes(v)<=MAX_IMAGE;
     case 'data-values':return VALUES_RE.test(v);
     case 'data-labels':try{var a=JSON.parse(v);return Array.isArray(a)&&a.length<=MAX_BARS&&a.every(function(x){return typeof x==='string'&&x.length<=MAX_LABEL;});}catch(e){return false;}
@@ -431,7 +451,7 @@ function normalizeDoc(){
     $$('.chartgrid',s).forEach(function(g){
       var charts=$$(':scope>.chart',g);var n=parseInt(g.getAttribute('data-n'),10);
       var chartOnly=g.classList.contains('chart-only');var allowed=chartOnly?[1,2,3,4,6,8]:[1,2,3];if(!allowed.includes(n))n=chartOnly?4:Math.max(1,Math.min(3,charts.filter(function(c){return !c.hidden;}).length||3));
-      while(charts.length<n){var cl=charts[charts.length-1].cloneNode(true);if(g.classList.contains('chart-only')){cl.removeAttribute('data-image');var pp=cl.querySelector(':scope>.plot');if(pp){pp.replaceChildren();pp.setAttribute('data-empty','1');}var hh=cl.querySelector(':scope>h3');if(hh)hh.textContent='도표 '+(charts.length+1)+' · 설명 제목';var cap=cl.querySelector(':scope>.caption');if(cap)cap.textContent='출처·기준일·단위';}g.appendChild(cl);charts.push(cl);}
+      while(charts.length<n){var cl=charts[charts.length-1].cloneNode(true);if(g.classList.contains('chart-only')){cl.removeAttribute('data-image');cl.removeAttribute('data-marks');cl.removeAttribute('data-fit');var pp=cl.querySelector(':scope>.plot');if(pp){pp.replaceChildren();pp.setAttribute('data-empty','1');}var hh=cl.querySelector(':scope>h3');if(hh)hh.textContent='도표 '+(charts.length+1)+' · 설명 제목';var cap=cl.querySelector(':scope>.caption');if(cap)cap.textContent='출처·기준일·단위';}g.appendChild(cl);charts.push(cl);}
       g.setAttribute('data-n',String(n));charts.forEach(function(c,k){c.hidden=k>=n;});
     });
     $$('.chart',s).forEach(function(c){var p=c.querySelector(':scope>.plot');if(p&&!c.hasAttribute('data-values')){c.setAttribute('data-values',DEFAULT_VALUES.join(','));c.setAttribute('data-dummy','1');}});
@@ -585,13 +605,59 @@ function addTable(){
   var tb=mk('tbody');for(var r=0;r<2;r++){var row=mk('tr');for(var c=0;c<3;c++)row.appendChild(mk('td'));tb.appendChild(row);}t.appendChild(tb);
   anchor().insert(t);afterStructural();var f=t.querySelector('td');placeCaret(f);lastFocus=f;selCell(f);
 }
+function styleTarget(){
+  var el=focusedIn(curSlide());
+  return el&&el.matches('.body p,.body li')&&!el.closest('.toc-list,.table-explainer,.chart,.take,table')?el:null;
+}
+function changeStyle(style){
+  var el=styleTarget();if(!el)return;
+  if(el.matches('li')&&style!=='bullet'){
+    var list=el.parentElement,tail=list.cloneNode(false);
+    while(el.nextElementSibling)tail.appendChild(el.nextElementSibling);
+    var p=mk('p');p.append(...el.childNodes);list.after(p);el.remove();
+    if(tail.children.length)p.after(tail);
+    if(!list.children.length)list.remove();
+    el=p;
+  }else if(el.matches('p')&&style==='bullet'){
+    var ul=mk('ul'),li=mk('li');ul.append(li);el.replaceWith(ul);
+    for(var node of Array.from(el.childNodes)){
+      if(node.nodeName==='BR'){li=mk('li');ul.append(li);}else li.append(node);
+    }
+    el=li;
+  }
+  el.classList.toggle('left-bar',style==='bar');
+  lastFocus=el;afterStructural();placeCaret(el);
+}
+function addImageBlock(){
+  var c=mk('div','chart added-image');
+  c.append(mk('h3',null,'이미지 제목'),mk('div','plot'),mk('div','caption','출처·기준일·단위'));
+  anchor().insert(c);renderChart(c);lastFocus=c.querySelector('.plot');afterStructural();closePanels();
+  $('#chartImageFile').click();
+}
+function blockGroup(node){
+  if(!node||!node.matches('p,ul:not(.toc-list),ol,table,.added-image')||!isFlow(node.parentElement))return null;
+  if(node.matches('table')&&node.previousElementSibling?.matches('.table-explainer'))return [node.previousElementSibling,node];
+  if(node.matches('.table-explainer')&&node.nextElementSibling?.matches('table'))return [node,node.nextElementSibling];
+  return [node];
+}
+function moveBlock(up){
+  var el=focusedIn(curSlide()),group=blockGroup(el?.closest('.added-image,table,ul,ol,p'));
+  if(!group){setStatus('옮길 본문·표·추가 이미지 박스를 선택하세요.',true);return;}
+  var other=blockGroup(up?group[0].previousElementSibling:group.at(-1).nextElementSibling);
+  if(!other){setStatus('같은 단의 편집 가능한 박스끼리 이동할 수 있습니다.',true);return;}
+  if(up)other[0].before(...group);else other.at(-1).after(...group);
+  afterStructural();
+}
 function deleteBlock(){
   var s=curSlide(),el=focusedIn(s);if(!el){setStatus('삭제할 문단·글머리·표 안을 먼저 클릭하세요',true);return false;}
+  var image=el.closest('.added-image');
+  if(image){image.remove();lastFocus=null;afterStructural();return true;}
   var li=el.closest('li');
   if(li&&li.parentElement.children.length>1){var prev=li.previousElementSibling||li.nextElementSibling;li.remove();lastFocus=null;afterStructural();placeCaret(prev);return true;}
   var block=el.closest('table')||el.closest('ul,ol')||(el.tagName==='P'&&el.closest('.body')?el:null);
   if(!block){setStatus('문단·글머리·표만 삭제할 수 있음 (제목·판단·시사점·차트 제외)',true);return false;}
   if(block.tagName==='TABLE'&&!confirm('선택한 표 전체를 삭제할까요?'))return false;
+  if(block.matches('table')&&block.previousElementSibling?.matches('.table-explainer'))block.previousElementSibling.remove();
   block.remove();lastFocus=null;afterStructural();return true;
 }
 function selCell(c){$$('.is-sel',docEl).forEach(function(n){if(n!==c)n.classList.remove('is-sel');});if(c)c.classList.add('is-sel');}
@@ -614,18 +680,25 @@ function plotCharts(s){return $$('.chart',s).filter(function(c){return c.querySe
 function setChartDataAt(page,idx,data){var s=slides()[page];var c=s&&plotCharts(s)[idx];if(!c)return {ok:false,error:'차트 없음'};
   var d={values:data.values,labels:data.labels||[],focus:data.focus==null?null:data.focus,showValues:!!data.showValues,dummy:!!data.dummy};
   var e=validateChartData(d);if(e)return {ok:false,error:e};writeChart(c,d);saveLocal();scheduleOverflow();return {ok:true};}
-function duplicatePage(){var s=curSlide();var cl=s.cloneNode(true);cl.classList.remove('is-current','overflow');$$('.gen',cl).forEach(function(n){n.remove();});s.after(cl);afterPageChange(current+1);}
+function duplicatePage(){var s=curSlide();var cl=s.cloneNode(true);$$('.active-image',cl).forEach(n=>n.classList.remove('active-image'));cl.classList.remove('is-current','overflow');$$('.gen',cl).forEach(function(n){n.remove();});s.after(cl);afterPageChange(current+1);}
 function deletePage(){var sl=slides();if(sl.length<=1){setStatus('마지막 남은 페이지는 삭제할 수 없음',true);return false;}if(!confirm(pad(current+1)+'쪽을 삭제할까요?'))return false;sl[current].remove();afterPageChange(Math.min(current,sl.length-2));return true;}
 function afterPageChange(idx){historyBreak();normalizeDoc();renumber();renderAllCharts();applyEditable();buildNav();lastFocus=null;selectPage(idx,true);saveLocal();checkOverflow();}
 function setMode(m){mode=m==='preview'?'preview':'edit';document.body.classList.toggle('editing',mode==='edit');
   $$('[data-act=mode-edit],[data-act=mode-preview]',toolbar).forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.act==='mode-edit')===(mode==='edit')));});
-  if(mode!=='edit'&&dlg.open)dlg.close();applyEditable();if(mode!=='edit')selCell(null);}
+  if(mode!=='edit'&&dlg.open)dlg.close();applyEditable();if(mode!=='edit'){selCell(null);lastFocus=null;}updateToolbar();}
 
 function updateToolbar(){
   var s=curSlide();if(!s)return;var take=s.querySelector('.take'),g=s.querySelector('.chartgrid');var vis=!!(take&&!take.hidden);
   var tb=$('[data-act=take]',toolbar);tb.setAttribute('aria-pressed',String(vis));tb.textContent=vis?'숨김':'표시';
   $$('[data-act=charts]',toolbar).forEach(function(b){b.disabled=!g||(!g.classList.contains('chart-only')&&Number(b.dataset.n)>3);b.hidden=!g||(!g.classList.contains('chart-only')&&Number(b.dataset.n)>3);b.setAttribute('aria-pressed',String(!!g&&b.dataset.n===g.getAttribute('data-n')));});
-  $('[data-act=chart-upload]',toolbar).disabled=!plotCharts(s).some(function(c){return !c.hidden;});
+  $$('[data-act=chart-upload]',toolbar).forEach(function(b){b.disabled=!plotCharts(s).some(function(c){return !c.hidden;});});
+  $('[data-act=image-url]',toolbar).disabled=$('[data-act=chart-upload]',toolbar).disabled;
+  syncImageTools();
+  var text=styleTarget();
+  $$('[data-style]',toolbar).forEach(function(b){
+    b.disabled=!text;
+    b.setAttribute('aria-pressed',String(!!text&&b.dataset.style===(text.matches('li')?'bullet':text.classList.contains('left-bar')?'bar':'plain')));
+  });
   var x=tableCtx();
   $('[data-act=row-add]',toolbar).disabled=!x.table;$('[data-act=col-add]',toolbar).disabled=!x.table;
   $('[data-act=row-del]',toolbar).disabled=!(x.cell&&x.cell.closest('tbody'));$('[data-act=col-del]',toolbar).disabled=!x.cell;
@@ -692,6 +765,155 @@ function formatText(action){
     var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),r=document.createRange(),offset=0,node,began=false;while(node=walker.nextNode()){var length=node.textContent.length;if(!began&&start<=offset+length){r.setStart(node,start-offset);began=true;}if(began&&end<=offset+length){r.setEnd(node,end-offset);break;}offset+=length;}if(began){sel.removeAllRanges();sel.addRange(r);}
   }finally{historyBatch--;historyBreak();saveLocal();scheduleOverflow();}
 }
+/* Image annotations use coordinates relative to the plot, independent of page zoom. */
+var activeChart=null,tool='select',picked=-1,drag=null;
+function validMarks(raw){
+  try{
+    var a=JSON.parse(raw);
+    return Array.isArray(a)&&a.length<=500&&a.every(function(m){
+      return Array.isArray(m)&&m.length===6&&['line','rect','ellipse'].includes(m[0])&&
+        /^#[0-9a-f]{6}$/i.test(m[1])&&typeof m[1]==='string'&&m.slice(2).every(function(v){return Number.isFinite(v)&&v>=0&&v<=1000;});
+    });
+  }catch(e){return false;}
+}
+function marks(c){return JSON.parse(c.dataset.marks||'[]');}
+function paintMarks(c,items){
+  var plot=c.querySelector(':scope>.plot'),svg=plot.querySelector('svg');
+  if(!svg){
+    svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('class','marks gen');svg.setAttribute('viewBox','0 0 1000 1000');
+    svg.setAttribute('preserveAspectRatio','none');plot.append(svg);
+  }
+  svg.replaceChildren();
+  (items||marks(c)).forEach(function(m,i){
+    var [kind,color,x,y,u,v]=m,w=Math.abs(u-x),h=Math.abs(v-y);
+    var shape=document.createElementNS(svg.namespaceURI,kind);
+    var attrs=kind==='line'?{x1:x,y1:y,x2:u,y2:v}:kind==='rect'?{x:Math.min(x,u),y:Math.min(y,v),width:w,height:h}:{cx:(x+u)/2,cy:(y+v)/2,rx:w/2,ry:h/2};
+    Object.assign(attrs,{stroke:color,fill:'none','stroke-width':3,'vector-effect':'non-scaling-stroke','data-index':i});
+    for(var k in attrs)shape.setAttribute(k,attrs[k]);
+    svg.append(shape);
+  });
+}
+function syncImageTools(){
+  var el=focusedIn(curSlide()),c=el&&el.closest('.chart[data-image]');
+  if(mode!=='edit'||!c||c.hidden||!c.querySelector(':scope>.plot'))c=null;
+  if(activeChart!==c){
+    if(activeChart){
+      activeChart.querySelector('.plot')?.classList.remove('active-image');
+      activeChart.querySelector('.picked')?.classList.remove('picked');
+      if(drag&&activeChart.hasAttribute('data-image'))paintMarks(activeChart);
+    }
+    drag=null;activeChart=c;tool='select';picked=-1;
+  }
+  $('#imageTools').hidden=!c;
+  $('[aria-label="글자 서식"]',toolbar).hidden=!!c&&el.matches('.plot');
+  if(c){
+    var plot=c.querySelector('.plot');plot.classList.add('active-image');
+    $('#imageFit').value=c.dataset.fit||'natural';
+    $$('[data-tool]',toolbar).forEach(function(b){b.setAttribute('aria-pressed',String(tool===b.dataset.tool));});
+    $$('.marks>*',plot).forEach(function(shape,i){shape.classList.toggle('picked',i===picked);});
+    $('[data-act=mark-delete]',toolbar).disabled=picked<0;
+    plot.querySelector('svg.marks').style.cursor=tool==='select'?'pointer':'crosshair';
+  }
+  fit();
+}
+function removeImage(){
+  if(!activeChart)return;
+  setChartImage(current,plotCharts(curSlide()).indexOf(activeChart),null);
+}
+function saveMarks(items){
+  if(items.length)activeChart.dataset.marks=JSON.stringify(items);else activeChart.removeAttribute('data-marks');
+  historyBreak();paintMarks(activeChart);syncImageTools();saveLocal();
+}
+function removeMark(){
+  if(!activeChart||picked<0)return;
+  var items=marks(activeChart);items.splice(picked,1);picked=-1;saveMarks(items);
+}
+$('#ink').addEventListener('change',function(){
+  if(!activeChart||picked<0)return;
+  var items=marks(activeChart);items[picked][1]=this.value;saveMarks(items);
+});
+$('#imageFit').addEventListener('change',function(){
+  if(!activeChart)return;
+  if(this.value==='natural')activeChart.removeAttribute('data-fit');else activeChart.dataset.fit=this.value;
+  historyBreak();saveLocal();
+});
+function point(e,svg){
+  var b=svg.getBoundingClientRect();
+  return [(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height].map(function(v){return Math.max(0,Math.min(1000,Math.round(v*1000)));});
+}
+function hitMark(svg,items,x,y){
+  var bounds=svg.getBoundingClientRect(),sx=bounds.width/1000,sy=bounds.height/1000;
+  for(var i=items.length-1;i>=0;i--){
+    var [kind,,a,b,u,v]=items[i],dx=(x-a)*sx,dy=(y-b)*sy,w=(u-a)*sx,h=(v-b)*sy;
+    if(kind==='line'){
+      var t=Math.max(0,Math.min(1,(dx*w+dy*h)/(w*w+h*h||1)));
+      if(Math.hypot(dx-t*w,dy-t*h)<=6)return i;
+    }else{
+      var rx=Math.abs(w/2),ry=Math.abs(h/2),cx=Math.abs(dx-w/2),cy=Math.abs(dy-h/2);
+      if(kind==='rect'&&cx<=rx+6&&cy<=ry+6&&Math.min(Math.abs(cx-rx),Math.abs(cy-ry))<=6)return i;
+      if(kind==='ellipse'&&Math.hypot(cx/(rx+6),cy/(ry+6))<=1&&(rx<=6||ry<=6||Math.hypot(cx/(rx-6),cy/(ry-6))>=1))return i;
+    }
+  }
+  return -1;
+}
+function shiftMark(m,dx,dy){
+  dx=Math.max(-Math.min(m[2],m[4]),Math.min(dx,1000-Math.max(m[2],m[4])));
+  dy=Math.max(-Math.min(m[3],m[5]),Math.min(dy,1000-Math.max(m[3],m[5])));
+  return [m[0],m[1],m[2]+dx,m[3]+dy,m[4]+dx,m[5]+dy];
+}
+docEl.addEventListener('pointerdown',function(e){
+  var svg=e.target.closest('.plot')?.querySelector('svg.marks');
+  if(!svg||!svg.closest('.chart[data-image]')||mode!=='edit'||e.button!==0||!e.isPrimary)return;
+  e.preventDefault();document.activeElement.blur();
+  var plot=svg.parentElement,c=plot.closest('.chart'),page=slides().indexOf(plot.closest('.slide'));
+  if(page!==current)selectPage(page);
+  lastFocus=plot;selCell(null);updateToolbar();
+  var items=marks(c),[x,y]=point(e,svg);
+  if(tool==='select'){
+    picked=hitMark(svg,items,x,y);syncImageTools();
+    if(picked<0)return;
+    $('#ink').value=items[picked][1];
+  }else{
+    if(items.length>=500){setStatus('이미지당 도형은 500개까지 추가할 수 있습니다.',true);return;}
+    picked=items.length;items.push([tool,$('#ink').value,x,y,x,y]);
+  }
+  drag={svg,id:e.pointerId,x,y,items,start:items[picked]};
+  svg.setPointerCapture(e.pointerId);
+});
+function drawMove(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  var [x,y]=point(e,drag.svg);
+  drag.items[picked]=tool==='select'?shiftMark(drag.start,x-drag.x,y-drag.y):[tool,drag.start[1],drag.x,drag.y,x,y];
+  paintMarks(activeChart,drag.items);
+}
+docEl.addEventListener('pointermove',drawMove);
+docEl.addEventListener('pointerup',function(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  drawMove(e);var items=drag.items,m=items[picked];drag=null;
+  if(tool!=='select'&&(m[0]==='line'?Math.hypot(m[2]-m[4],m[3]-m[5])<3:m[2]===m[4]||m[3]===m[5])){
+    picked=-1;paintMarks(activeChart);syncImageTools();return;
+  }
+  tool='select';saveMarks(items);
+});
+function cancelDrag(){
+  drag=null;picked=-1;tool='select';paintMarks(activeChart);syncImageTools();
+}
+docEl.addEventListener('pointercancel',function(){if(drag)cancelDrag();});
+document.addEventListener('keydown',function(e){
+  if(!activeChart||mode!=='edit'||e.target.closest('input,select,textarea,[contenteditable]')||e.isComposing)return;
+  if(e.key==='Escape'){cancelDrag();return;}
+  if(drag)return;
+  if(e.key==='Delete'||(e.key==='Backspace'&&picked>=0)){
+    e.preventDefault();if(picked>=0)removeMark();else if(lastFocus.matches('.plot'))removeImage();return;
+  }
+  var delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(picked>=0&&delta){
+    e.preventDefault();var items=marks(activeChart),step=e.shiftKey?20:3;
+    items[picked]=shiftMark(items[picked],delta[0]*step,delta[1]*step);saveMarks(items);
+  }
+});
+
 /* ---------- events ---------- */
 docEl.addEventListener('beforeinput',function(e){if(e.inputType==='historyUndo'||e.inputType==='historyRedo'){e.preventDefault();if(!historyComposing)historyStep(e.inputType==='historyRedo');return;}historyRemember();historyKind='input';historyTarget=e.target;historyInputType=e.inputType||'insertText';});
 docEl.addEventListener('compositionstart',function(){historyRemember();historyBreak();historyComposing=true;});
@@ -703,19 +925,21 @@ docEl.addEventListener('focusin',function(e){
   var s=el.closest('.slide');var i=slides().indexOf(s);if(i>=0&&i!==current)selectPage(i);
   selCell(el.closest('td,th'));updateToolbar();historyRemember();
 });
-docEl.addEventListener('click',function(e){if(mode!=='edit')return;var p=e.target.closest&&e.target.closest('.plot');if(!p)return;lastFocus=p;$('#chartImageFile').click();});
+docEl.addEventListener('click',function(e){if(mode!=='edit')return;var p=e.target.closest&&e.target.closest('.plot');if(!p)return;if(p.closest('.chart[data-image]'))return;
+  selectPage(slides().indexOf(p.closest('.slide')));lastFocus=p;updateToolbar();$('#chartImageFile').click();});
 function isEmptyEl(el){return !el.textContent.replace(/[\u200b\s]/g,'');}
 function insertBreak(){if(!document.execCommand('insertLineBreak')){var sel=window.getSelection();if(!sel.rangeCount)return;var r=sel.getRangeAt(0);r.deleteContents();var br=document.createElement('br');r.insertNode(br);r.setStartAfter(br);r.collapse(true);sel.removeAllRanges();sel.addRange(r);}}
 docEl.addEventListener('keydown',function(e){
   if(mode!=='edit')return;var el=e.target.closest&&e.target.closest('[contenteditable="true"]');if(!el)return;
   if(e.isComposing||e.keyCode===229)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='u'){e.preventDefault();formatText('underline');return;}
   if(e.key==='Enter'||e.key==='Backspace'){historyRemember();historyBreak();}
   if(e.key==='Enter'){
     e.preventDefault();
     if(e.shiftKey){insertBreak();return;}
     if(el.classList.contains('table-explainer')){insertBreak();return;}
     if(el.tagName==='LI'){var li=mk('li');el.after(li);afterStructural();placeCaret(li);lastFocus=li;return;}
-    if(el.tagName==='P'&&el.closest('.body')){var p=mk('p');el.after(p);afterStructural();placeCaret(p);lastFocus=p;return;}
+    if(el.tagName==='P'&&el.closest('.body')){var p=mk('p',el.classList.contains('left-bar')?'left-bar':null);el.after(p);afterStructural();placeCaret(p);lastFocus=p;return;}
     insertBreak();return;
   }
   if(e.key==='Backspace'&&isEmptyEl(el)){
@@ -739,7 +963,14 @@ toolbar.addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.parentElement===nav){closePanels();lastFocus=null;selectPage(Number(b.dataset.page),true);saveLocal();return;}
   historyBreak();
+  if(b.dataset.style){changeStyle(b.dataset.style);return;}
+  if(b.dataset.tool){tool=b.dataset.tool;picked=-1;syncImageTools();return;}
   switch(b.dataset.act){
+    case 'block-up':case 'block-down':moveBlock(b.dataset.act==='block-up');break;
+    case 'image-url':importImageUrl();break;
+    case 'add-image':addImageBlock();break;
+    case 'image-delete':removeImage();break;
+    case 'mark-delete':removeMark();break;
     case 'toggle-pages':togglePanel('pagePanel');break;
     case 'toggle-tools':togglePanel('toolPanel');break;
     case 'close-panels':closePanels();break;
@@ -787,7 +1018,27 @@ function saveHTMLPicker(){
     .catch(function(err){if(err&&err.name==='AbortError'){setStatus('저장 취소');return;}download(fileName(),html,'text/html');setStatus('위치 지정 저장 불가 · 내려받기로 저장: '+fileName());});
 }
 if(typeof window.showSaveFilePicker==='function')$('[data-act=save-as]',toolbar).hidden=false;
-$('#chartImageFile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)){setStatus('이미지 넣기 실패: PNG, JPEG, WEBP만 지원함',true);return;}if(f.size>MAX_IMAGE){setStatus('이미지 넣기 실패: 한 장은 3MiB 이하',true);return;}var s=curSlide(),all=plotCharts(s),el=focusedIn(s),c=el&&el.closest('.chart');if(!c||!all.includes(c)||c.hidden)c=all.filter(x=>!x.hidden)[0];if(!c){setStatus('이미지를 넣을 차트가 없음',true);return;}var rd=new FileReader();rd.onload=function(){var buf=rd.result,u=new Uint8Array(buf),ok=f.type==='image/png'?u.length>8&&u[0]===137&&u[1]===80&&u[2]===78&&u[3]===71:f.type==='image/jpeg'?u.length>3&&u[0]===255&&u[1]===216&&u[2]===255:u.length>12&&String.fromCharCode.apply(null,Array.from(u.slice(0,4)))==='RIFF'&&String.fromCharCode.apply(null,Array.from(u.slice(8,12)))==='WEBP';if(!ok){setStatus('이미지 넣기 실패: 실제 PNG/JPEG/WEBP 파일이 아니거나 손상됨',true);return;}var blobURL=URL.createObjectURL(f),probe=new Image();probe.onload=function(){URL.revokeObjectURL(blobURL);if(!probe.naturalWidth||!probe.naturalHeight){setStatus('이미지 넣기 실패: 파일이 손상됨',true);return;}var fr=new FileReader();fr.onload=function(){var pageNow=slides().indexOf(c.closest('.slide'));if(pageNow<0||!c.isConnected){setStatus('이미지 적용 중 문서가 바뀌어 취소함',true);return;}var r=setChartImage(pageNow,plotCharts(slides()[pageNow]).indexOf(c),fr.result);setStatus(r.ok?'이미지 적용 완료 · 원본 비율 유지':'이미지 적용 실패: '+r.error,!r.ok);};fr.readAsDataURL(f);};probe.onerror=function(){URL.revokeObjectURL(blobURL);setStatus('이미지 넣기 실패: 파일이 손상됨',true);};probe.src=blobURL;};rd.onerror=function(){setStatus('이미지 파일을 읽지 못함',true);};rd.readAsArrayBuffer(f);});
+function imageTarget(){
+  var s=curSlide(),all=plotCharts(s).filter(c=>!c.hidden),c=focusedIn(s)?.closest('.chart');
+  return all.includes(c)?c:all[0];
+}
+async function importImageUrl(){
+  var c=imageTarget(),url=prompt('외부 이미지 URL (HTTPS, PNG/JPEG/WebP)');
+  if(!c||!url)return;
+  try{
+    if(new URL(url).protocol!=='https:')throw Error();
+    setStatus('이미지 불러오는 중…');
+    var response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+    if(!response.ok||Number(response.headers.get('content-length'))>MAX_IMAGE)throw Error();
+    var blob=await response.blob();
+    if(c.isConnected&&mode==='edit')loadImage(blob,c);
+  }catch(e){setStatus('이미지 URL을 확인하세요. 외부 접근이 제한되면 3MiB 이하 파일로 넣어 주세요.',true);}
+}
+$('#chartImageFile').addEventListener('change',function(e){
+  var f=e.target.files[0];e.target.value='';if(f)loadImage(f,imageTarget());
+});
+function loadImage(f,c){
+  if(!['image/png','image/jpeg','image/webp'].includes(f.type)){setStatus('이미지 넣기 실패: PNG, JPEG, WEBP만 지원함',true);return;}if(f.size>MAX_IMAGE){setStatus('이미지 넣기 실패: 한 장은 3MiB 이하',true);return;}if(!c){setStatus('이미지를 넣을 차트가 없음',true);return;}var rd=new FileReader();rd.onload=function(){var buf=rd.result,u=new Uint8Array(buf),ok=f.type==='image/png'?u.length>8&&u[0]===137&&u[1]===80&&u[2]===78&&u[3]===71:f.type==='image/jpeg'?u.length>3&&u[0]===255&&u[1]===216&&u[2]===255:u.length>12&&String.fromCharCode.apply(null,Array.from(u.slice(0,4)))==='RIFF'&&String.fromCharCode.apply(null,Array.from(u.slice(8,12)))==='WEBP';if(!ok){setStatus('이미지 넣기 실패: 실제 PNG/JPEG/WEBP 파일이 아니거나 손상됨',true);return;}var blobURL=URL.createObjectURL(f),probe=new Image();probe.onload=function(){URL.revokeObjectURL(blobURL);if(!probe.naturalWidth||!probe.naturalHeight){setStatus('이미지 넣기 실패: 파일이 손상됨',true);return;}var fr=new FileReader();fr.onload=function(){var pageNow=slides().indexOf(c.closest('.slide'));if(pageNow<0||!c.isConnected){setStatus('이미지 적용 중 문서가 바뀌어 취소함',true);return;}var r=setChartImage(pageNow,plotCharts(slides()[pageNow]).indexOf(c),fr.result);if(r.ok&&pageNow===current){lastFocus=c.querySelector('.plot');updateToolbar();closePanels();}if(!r.ok||storageOK)setStatus(r.ok?'이미지 적용 완료':'이미지 적용 실패: '+r.error,!r.ok);};fr.readAsDataURL(f);};probe.onerror=function(){URL.revokeObjectURL(blobURL);setStatus('이미지 넣기 실패: 파일이 손상됨',true);};probe.src=blobURL;};rd.onerror=function(){setStatus('이미지 파일을 읽지 못함',true);};rd.readAsArrayBuffer(f);}
 var importRequest=0;
 function importDocument(e){
   var request=++importRequest,isHtml=e.target.id==='importHtmlFile';
@@ -825,9 +1076,9 @@ window.addEventListener('storage',function(e){if(e.key!==KEY||!e.newValue)return
 
 function addPage(type,opts){var n=templateFor(type);if(!n)return false;opts=opts||{};var sl=slides(),at=Number.isInteger(opts.position)?Math.max(0,Math.min(sl.length,opts.position)):current+1;if(at>=sl.length)docEl.appendChild(n);else sl[at].before(n);afterPageChange(at);return true;}
 function movePage(from,to){var sl=slides();if(from<0||from>=sl.length||to<0||to>=sl.length)return false;var n=sl[from];if(from<to)sl[to].after(n);else sl[to].before(n);afterPageChange(to);return true;}
-function renderChart(c){var plot=c.querySelector(':scope>.plot');if(!plot)return;$$('.gen',c).forEach(function(n){n.remove();});$$('.plotlabel,.barlabels',c).forEach(function(n){n.remove();});plot.replaceChildren();var image=c.getAttribute('data-image');if(image){var im=document.createElement('img');im.className='chart-image gen';im.alt=c.querySelector('h3')?.textContent||'그래프 이미지';im.src=image;plot.appendChild(im);plot.removeAttribute('data-empty');}else{plot.setAttribute('data-empty','1');}}
-function setChartCount(i,n){var s=slides()[i],g=s&&s.querySelector('.chartgrid');if(!g||![1,2,3,4,6,8].includes(Number(n)))return false;if(!g.classList.contains('chart-only')&&n>3)return false;var charts=Array.prototype.slice.call(g.querySelectorAll(':scope>.chart'));var seed=charts[0];while(charts.length<n){var cl=seed.cloneNode(true);if(g.classList.contains('chart-only')){cl.removeAttribute('data-image');var pp=cl.querySelector(':scope>.plot');if(pp){pp.replaceChildren();pp.setAttribute('data-empty','1');}var hh=cl.querySelector(':scope>h3');if(hh)hh.textContent='도표 '+(charts.length+1)+' · 설명 제목';var cap=cl.querySelector(':scope>.caption');if(cap)cap.textContent='출처·기준일·단위';}g.appendChild(cl);charts.push(cl);}g.setAttribute('data-n',String(n));charts.forEach(function(c,k){c.hidden=k>=n;});afterStructural();return true;}
-function setChartImage(page,idx,data){historyBreak();var s=slides()[page],c=s&&plotCharts(s)[idx];if(!c)return {ok:false,error:'차트 없음'};if(data==null){c.removeAttribute('data-image');renderChart(c);saveLocal();return {ok:true};}if(typeof data!=='string'||!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(data))return {ok:false,error:'PNG, JPEG, WEBP 이미지 데이터만 허용됨'};var dataBytes=imageDataBytes(data);if(!isFinite(dataBytes))return {ok:false,error:'손상되었거나 지원하지 않는 이미지 데이터'};if(dataBytes>MAX_IMAGE)return {ok:false,error:'이미지 한 장은 3MiB 이하로 제한됨'};var all=slides().map(x=>Array.prototype.slice.call(x.querySelectorAll('.chart')).reduce((n,q)=>n+(q.hasAttribute('data-image')?imageDataBytes(q.getAttribute('data-image')):0),0)).reduce((a,b)=>a+b,0);if(all-(c.hasAttribute('data-image')?imageDataBytes(c.getAttribute('data-image')):0)+dataBytes>MAX_IMAGES)return {ok:false,error:'이미지 전체 용량 20MiB 초과'};c.setAttribute('data-image',data);c.setAttribute('data-mode','image');renderChart(c);saveLocal();scheduleOverflow();return {ok:true};}
+function renderChart(c){var plot=c.querySelector(':scope>.plot');if(!plot)return;$$('.gen',c).forEach(function(n){n.remove();});$$('.plotlabel,.barlabels',c).forEach(function(n){n.remove();});plot.replaceChildren();var image=c.getAttribute('data-image');if(image){var im=document.createElement('img');im.className='chart-image gen';im.alt=c.querySelector('h3')?.textContent||'그래프 이미지';im.src=image;plot.appendChild(im);paintMarks(c);plot.removeAttribute('data-empty');}else{plot.setAttribute('data-empty','1');}}
+function setChartCount(i,n){var s=slides()[i],g=s&&s.querySelector('.chartgrid');if(!g||![1,2,3,4,6,8].includes(Number(n)))return false;if(!g.classList.contains('chart-only')&&n>3)return false;var charts=Array.prototype.slice.call(g.querySelectorAll(':scope>.chart'));var seed=charts[0];while(charts.length<n){var cl=seed.cloneNode(true);cl.querySelector('.plot')?.classList.remove('active-image');cl.removeAttribute('data-image');cl.removeAttribute('data-marks');cl.removeAttribute('data-fit');var pp=cl.querySelector(':scope>.plot');if(pp){pp.replaceChildren();pp.setAttribute('data-empty','1');}var hh=cl.querySelector(':scope>h3');if(hh)hh.textContent='도표 '+(charts.length+1)+' · 설명 제목';var cap=cl.querySelector(':scope>.caption');if(cap)cap.textContent='출처·기준일·단위';g.appendChild(cl);charts.push(cl);}g.setAttribute('data-n',String(n));charts.forEach(function(c,k){c.hidden=k>=n;});afterStructural();return true;}
+function setChartImage(page,idx,data){historyBreak();var s=slides()[page],c=s&&plotCharts(s)[idx];if(!c)return {ok:false,error:'차트 없음'};if(data==null){c.removeAttribute('data-image');c.removeAttribute('data-marks');c.removeAttribute('data-fit');c.removeAttribute('data-mode');renderChart(c);saveLocal();updateToolbar();scheduleOverflow();return {ok:true};}if(typeof data!=='string'||!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(data))return {ok:false,error:'PNG, JPEG, WEBP 이미지 데이터만 허용됨'};var dataBytes=imageDataBytes(data);if(!isFinite(dataBytes))return {ok:false,error:'손상되었거나 지원하지 않는 이미지 데이터'};if(dataBytes>MAX_IMAGE)return {ok:false,error:'이미지 한 장은 3MiB 이하로 제한됨'};var all=slides().map(x=>Array.prototype.slice.call(x.querySelectorAll('.chart')).reduce((n,q)=>n+(q.hasAttribute('data-image')?imageDataBytes(q.getAttribute('data-image')):0),0)).reduce((a,b)=>a+b,0);if(all-(c.hasAttribute('data-image')?imageDataBytes(c.getAttribute('data-image')):0)+dataBytes>MAX_IMAGES)return {ok:false,error:'이미지 전체 용량 20MiB 초과'};c.removeAttribute('data-marks');picked=-1;c.setAttribute('data-image',data);c.setAttribute('data-mode','image');renderChart(c);saveLocal();updateToolbar();scheduleOverflow();return {ok:true};}
 
 function init(){
   setMode('edit');
