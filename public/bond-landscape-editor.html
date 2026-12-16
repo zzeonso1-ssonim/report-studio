@@ -31,6 +31,8 @@ body:not(.editing) .edit-only{display:none!important}
 .slide:not(.is-current){display:none}
 body.show-all .slide{display:flex}
 body.measuring .slide{display:flex!important}
+body.measuring #doc{zoom:1!important}
+#doc{isolation:isolate}
 .slide.overflow{outline:3px solid #b3261e;outline-offset:-3px}
 .slide.overflow::after{content:'내용이 페이지를 넘침 · 줄이거나 나누세요';position:absolute;right:8px;top:6px;font-size:11px;color:#fff;background:#b3261e;padding:2px 8px;border-radius:3px}
 }
@@ -402,6 +404,55 @@ function validateBodyFragment(frag){
   for(var i=0;i<kids.length;i++){var k=kids[i];if(!(k.nodeType===1&&k.tagName.toUpperCase()==='SECTION'&&k.classList.contains('slide')))return '최상위 요소는 페이지(section.slide)만 허용됨';}
   return null;
 }
+/* Keep document layout separate from the editor shell. Never run imported scripts
+   or attach the original stylesheet to the live document. */
+var reportLayout='',reportStyle=document.createElement('style');
+reportStyle.id='reportLayout';document.head.append(reportStyle);
+var layoutProperties=/^(?:(?:min-|max-)?(?:width|height)|aspect-ratio|(?:padding|margin)(?:-(?:top|right|bottom|left))?|border(?:-(?:top|right|bottom|left))?-(?:width|style|color)|border-collapse|font-(?:size|weight|family|style)|line-height|letter-spacing|color|background-color|text-align|vertical-align|white-space(?:-collapse)?|text-wrap-mode|word-break|overflow(?:-[xy]|-wrap)?|object-fit|object-position|table-layout|display|order|flex(?:-direction|-basis|-grow|-shrink|-wrap)?|(?:align|justify)-(?:items|content|self)|grid-template-(?:columns|rows)|(?:column-|row-)?gap|position|top|left|bottom|right|content|z-index|print-color-adjust|-webkit-print-color-adjust)$/;
+function readLayout(css,legacy){
+  if(typeof css!=='string'||!css||css.length>524288)return '';
+  var sheet=new CSSStyleSheet();sheet.replaceSync(css);
+  var base=new Set(Array.from($('#appStyle').sheet.cssRules,r=>r.cssText));
+  function rules(list){
+    var out=[];
+    for(var rule of list){
+      if(legacy&&base.has(rule.cssText))continue;
+      if(rule.type===CSSRule.MEDIA_RULE&&/^(print|screen)$/.test(rule.conditionText)){
+        var inner=rules(rule.cssRules);if(inner)out.push('@media '+rule.conditionText+'{'+inner+'}');
+        continue;
+      }
+      if(rule.type!==CSSRule.STYLE_RULE)continue;
+      var selectors=rule.selectorText.split(',').map(x=>x.trim()).filter(function(x){
+        return /^(?:\.[\w-]+|#s\d+)[\w.# :*>+()\-\[\]="']*$/.test(x)&&
+          !/#(?!s\d+\b)|:(?!:?(?:before|after|empty|first-child|last-child|nth-(?:last-)?child|not)\b)/.test(x);
+      });
+      if(!selectors.length)continue;
+      var declarations=[];
+      for(var prop of rule.style){
+        if(!layoutProperties.test(prop))continue;
+        var value=rule.style.getPropertyValue(prop);
+        if(/[{};<>@\\]|url\s*\(|image\s*\(|attr\s*\(|var\((?!--sheet-height\))/i.test(value))continue;
+        if(prop==='position'&&!/^(relative|absolute|static)$/.test(value))continue;
+        if(prop==='content'&&!/^"[^"]{0,100}"$/.test(value))continue;
+        if(prop==='z-index'&&!(Math.abs(Number(value))<=10))continue;
+        declarations.push(prop+':'+value+(rule.style.getPropertyPriority(prop)?'!important':''));
+      }
+      if(declarations.length)out.push(selectors.join(',')+'{'+declarations.join(';')+'}');
+    }
+    return out.join('\n');
+  }
+  return rules(sheet.cssRules);
+}
+function installLayout(css){
+  reportLayout=css;
+  // Page-specific rules follow their original page through reorder and duplication.
+
+  var scoped=css.replace(/#s(\d+)\b/g,function(id,n){
+    return ':is(#layout-only,.layout-page-'+n+')';
+  });
+  reportStyle.textContent=scoped?'@scope (#doc) {\n'+scoped+'\n}':'';
+}
+
 function validateState(s){
   if(!s||typeof s!=='object'||Array.isArray(s))return 'JSON 객체가 아님';
   if(s.schema!==SCHEMA)return '이 편집기의 백업 형식이 아님';
@@ -461,7 +512,7 @@ function writeChart(c,d){
 
 /* ---------- document structure ---------- */
 function arrangeEvidence(){slides().forEach(function(s){var body=s.querySelector('.body');if(!body)return;var grid=body.querySelector(':scope>.chartgrid'),take=body.querySelector(':scope>.take');if(grid){if(take)take.before(grid);else body.appendChild(grid);}$$('.body>.cols>div',s).forEach(function(col){$$(':scope>.chart:not(.added-image)',col).forEach(function(c){col.appendChild(c);});});});}
-function ensureTableNotes(root){$$('table',root||docEl).forEach(function(t){if(t.matches('.no-table-note'))return;var prev=t.previousElementSibling;if(prev&&prev.matches('.table-explainer')){if(prev.tagName!=='UL'){var u=mk('ul','table-explainer'),li=mk('li');while(prev.firstChild)li.appendChild(prev.firstChild);u.appendChild(li);prev.replaceWith(u);prev=u;}if(!prev.children.length)prev.appendChild(mk('li'));}else{var u=mk('ul','table-explainer');u.appendChild(mk('li'));t.before(u);}});}
+function ensureTableNotes(root){$$('table',root||docEl).forEach(function(t){if(t.matches('.no-table-note')||t.closest('.table-explainer-off'))return;var prev=t.previousElementSibling;if(prev&&prev.matches('.table-explainer')){if(prev.tagName!=='UL'){var u=mk('ul','table-explainer'),li=mk('li');while(prev.firstChild)li.appendChild(prev.firstChild);u.appendChild(li);prev.replaceWith(u);prev=u;}if(!prev.children.length)prev.appendChild(mk('li'));}else{var u=mk('ul','table-explainer');u.appendChild(mk('li'));t.before(u);}});}
 function normalizeDoc(){
   slides().forEach(function(s,i){
     s.id='s'+i;s.removeAttribute('hidden');
@@ -522,7 +573,7 @@ function getState(){
   return {schema:SCHEMA,version:VERSION,docId:docId,savedAt:new Date().toISOString(),title:TITLE,current:current,
     pages:sl.map(function(s,i){var take=s.querySelector('.take'),g=s.querySelector('.chartgrid');return {index:i,type:s.getAttribute('data-type'),takeVisible:!!(take&&!take.hidden),chartCount:g?Number(g.getAttribute('data-n')):null,
       charts:$$('.chart',s).filter(function(c){return c.querySelector(':scope>.plot');}).map(function(c){var d=readChart(c);return {hidden:c.hidden,values:d.values,labels:d.labels,focus:d.focus,dummy:d.dummy,showValues:d.showValues};})};}),
-    body:cleanBodyHTML()};
+    layout:reportLayout,body:cleanBodyHTML()};
 }
 function saveLocal(st){
   st=st||getState();
@@ -540,7 +591,14 @@ function restoreState(state,opts){
   var danger=r.issues.filter(function(x){return x.danger;});
   if(danger.length)return {ok:false,error:'안전하지 않은 내용: '+Array.from(new Set(danger.map(function(x){return x.msg;}))).join(', ')};
   var serr=validateBodyFragment(r.fragment);if(serr)return {ok:false,error:serr};
+  var layout=readLayout(state.layout,false);
+  if(opts.legacyLayout){
+    layout=readLayout(opts.legacyLayout,true);
+    var pages=Array.from(r.fragment.children);
+    for(var match of layout.matchAll(/#s(\d+)\b/g))pages[+match[1]]?.classList.add('layout-page-'+match[1]);
+  }
   if(!opts.initial)backupPrevious();
+  installLayout(layout);
   applyBody(r.fragment,state.current);
   if(opts.initial)lastSavedAt=state.savedAt;else{saveLocal();historyReset();}
   return {ok:true};
@@ -1278,21 +1336,24 @@ function importDocument(e){
   if(f.size>MAX_IMPORT){setStatus('불러오기 실패: 파일이 너무 큼',true);return;}
   f.text().then(function(txt){
     if(request!==importRequest)return;
-    var st;
+    var st,legacyLayout='';
     try{
       if(isHtml){
         var parsed=new DOMParser().parseFromString(txt,'text/html');
         var embedded=parsed.querySelector('script#embeddedState[type="application/json"]');
         if(!embedded)throw new Error('missing state');
         st=JSON.parse(embedded.textContent);
+        if(st.layout===undefined)legacyLayout=parsed.querySelector('style#appStyle')?.textContent||'';
       }else st=JSON.parse(txt);
     }catch(err){setStatus(isHtml?'불러오기 실패: 가로형 편집기에서 HTML 저장한 파일을 선택하세요':'불러오기 실패: JSON 형식 오류',true);return;}
     var v=validateState(st);if(v){setStatus('불러오기 실패: '+v,true);return;}
     var allow=false;
     if(st.docId!==docId){if(!confirm('다른 문서('+st.docId+')의 백업입니다. 현재 문서에 불러올까요?\n현재 내용은 브라우저에 직전본으로 보관됩니다.'))return;allow=true;}
     else if(!confirm('백업('+new Date(st.savedAt).toLocaleString('ko-KR')+') 내용으로 바꿀까요?\n현재 내용은 브라우저에 직전본으로 보관됩니다.'))return;
-    var r=restoreState(st,{allowDocIdMismatch:allow});
-    setStatus(r.ok?'불러오기 완료 · '+slides().length+'쪽':'불러오기 실패: '+r.error,!r.ok);
+    var r=restoreState(st,{allowDocIdMismatch:allow,legacyLayout:legacyLayout});
+    if(!r.ok)setStatus('불러오기 실패: '+r.error,true);
+    else if(storageOK)setStatus('불러오기 완료 · '+slides().length+'쪽');
+    else setStatus('불러오기 완료 · 자동 저장 불가 · 작업 후 HTML 저장을 눌러 주세요.',true);
   }).catch(function(){if(request===importRequest)setStatus('불러오기 실패: 파일을 읽지 못했습니다. 다시 선택하세요',true);});
 }
 $('#importFile').addEventListener('change',importDocument);
