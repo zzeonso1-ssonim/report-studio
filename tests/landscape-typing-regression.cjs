@@ -1,0 +1,91 @@
+// Run with Playwright and Chromium from the repository root. Optional argument: offline HTML.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
+  try {
+    const page=await browser.newPage({viewport:{width:1360,height:760}});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.setDefaultTimeout(4000);
+    await page.goto(pathToFileURL(process.argv[2]||'public/bond-landscape-editor.html').href);
+    if(process.argv[2])await page.getByText('가로형 편집기',{exact:true}).click();
+    const p=process.argv[2]?page.frames()[1]:page;
+    const act=a=>p.locator('[data-act="'+a+'"]').first().click();
+    const select=i=>p.selectOption('#pageSelect',String(i));
+    const slide=p.locator('.is-current.slide');
+    const key=k=>page.keyboard.press(k),type=t=>page.keyboard.insertText(t);
+    const focused=()=>p.evaluate(()=>document.activeElement.textContent);
+    const expectFocus=async t=>assert.equal(await focused(),t);
+    const text=()=>slide.locator('ul:not(.table-explainer)>li').allTextContents();
+    const body=()=>p.evaluate(()=>landscapeEditor.getState().body);
+    await act('toggle-tools');
+    for(let i=0;i<8;i++){
+      await select(i);
+      const original=await body();
+      await act('add-li');await key('Backspace');assert.equal(await body(),original,'single empty bullet '+i);
+      await act('add-li');await type('앞뒤');await key('ArrowLeft');await key('Enter');
+      await expectFocus('뒤');await type('중');await expectFocus('중뒤');
+      await key('Home');await key('Backspace');await expectFocus('앞중뒤');
+      await type('사이');await expectFocus('앞사이중뒤');
+      await key('End');await key('Enter');await key('Backspace');
+      await expectFocus('앞사이중뒤');
+      await key('Control+a');await key('Backspace');await key('Backspace');
+      assert.equal(await body(),original,'orphan line in template '+i);
+      await key('Control+z');await expectFocus('');await key('Control+y');
+      assert.equal(await body(),original,'redo in template '+i);
+      await act('add-p');await type('ab');await key('ArrowLeft');await key('Enter');
+      await type('c');await expectFocus('cb');await key('Home');await key('Backspace');
+      await expectFocus('acb');await key('Control+a');await key('Delete');await key('Delete');
+      assert.equal(await body(),original,'orphan paragraph '+i);
+      assert(await p.locator('#toolPanel').isVisible());
+      console.log('PASS',await slide.getAttribute('data-type'));
+    }
+    await select(4);
+    const items=slide.locator('.body>ul>li');
+    const original=await text();
+    await items.first().click();await key('Home');await key('Enter');await key('Home');
+    await key('Backspace');assert.deepEqual(await text(),original);
+    await items.first().click();await key('End');await key('Enter');await key('Enter');
+    assert.equal(await slide.locator('.body>p').count(),1);
+    await key('Backspace');assert.deepEqual(await text(),original);
+    await items.first().click();await key('End');await key('Enter');await type('  ');
+    await key('Delete');await type('새');assert.deepEqual(await text(),[original[0],'새'+original[1]]);
+    await items.first().click();await key('End');await key('Delete');
+    await type('연결');assert.deepEqual(await text(),[original[0]+'연결새'+original[1]]);
+    await key('End');await key('Shift+Enter');await type('다음 줄');assert.equal(await items.count(),1);
+    assert(await items.locator('br').count());
+    await key('Control+a');await key('Backspace');
+    await items.first().evaluate(el=>{
+      const dt=new DataTransfer();dt.setData('text/plain','가\n나\n다');
+      el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));
+    });
+    assert.deepEqual(await text(),['가','나','다']);
+    await items.nth(1).click();await key('Control+a');await key('Backspace');await key('Backspace');
+    await type('끝');assert.deepEqual(await text(),['가끝','다']);
+    await items.first().click();await key('Control+a');await key('Backspace');await key('Backspace');
+    await type('처음');assert.deepEqual(await text(),['처음다']);
+    await select(5);
+    const note=slide.locator('.table-explainer');
+    const data=await slide.locator('table').innerText();
+    await note.locator('li').click();await key('Backspace');assert.equal(await note.count(),0);
+    await key('Control+z');assert.equal(await note.count(),1);
+    await key('Control+y');assert.equal(await note.count(),0);
+    await act('page-dup');assert.equal(await note.count(),0);
+    await select(5);await slide.locator('td').first().click();await key('Tab');
+    assert(await slide.locator('td').nth(1).evaluate(el=>el===document.activeElement));
+    await key('Shift+Tab');assert(await slide.locator('td').first().evaluate(el=>el===document.activeElement));
+    await act('add-li');await type('설명');assert.equal(await note.innerText(),'설명');
+    await act('del-block');assert.equal(await note.count(),0);
+    assert.equal(await slide.locator('table').innerText(),data);
+    await act('mode-preview');await act('mode-edit');assert.equal(await note.count(),0);
+    const html=await p.evaluate(()=>landscapeEditor.exportHTML());
+    const receiver=await browser.newPage();await receiver.setContent(html);
+    assert.equal(await receiver.locator('.is-current .table-explainer').count(),0);
+    assert.equal(await receiver.locator('.is-current table').innerText(),data);
+    assert.deepEqual(errors,[]);
+    console.log('PASS multiline paste, first/middle/last, Enter, Shift+Enter, Delete, undo, redo, table note, Tab, preview and reopen');
+  }finally{await browser.close();}
+})();
